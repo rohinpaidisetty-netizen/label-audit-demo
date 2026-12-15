@@ -13,6 +13,7 @@
   --r: #ec4647;
   --unc: #dfe3e1;
   --ai: #6a4ce2;
+  --gene: #00796b;
   --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --max: 1120px;
 }
@@ -167,6 +168,15 @@ tbody tr.selected { background: #f7edd0; }
 .tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); }
 .tag.info { border-color: var(--agar); }
 .tag.ai { border-color: var(--ai); color: var(--ai); }
+.tag.genome { border-color: var(--gene); color: var(--gene); }
+.gene-panel { border-top: 4px solid var(--gene); }
+.bar-row.genome .bar-fill { background: var(--gene); }
+.bar-row.genome .bar-label { color: var(--gene); }
+.check-list div.genome { border-left-color: var(--gene); }
+.gene { font-family: inherit; font-weight: 700; color: var(--gene); }
+details.rules { margin-top: 14px; }
+details.rules summary { cursor: pointer; font-weight: 700; font-size: 0.95rem; }
+.geno { margin-top: 12px; }
 .ai-panel { border-top: 4px solid var(--ai); }
 .ai-stats { grid-template-columns: repeat(4, 1fr); }
 .match { font-weight: 700; }

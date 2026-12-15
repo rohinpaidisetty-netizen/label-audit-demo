@@ -17,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PAGE_FILES = ("index.html", "style.css", "app.js", "worker.js",
-              "breakpoints_eucast.csv", "example_records.csv", "public_model.json")
+              "breakpoints_eucast.csv", "example_records.csv", "example_genotypes.csv",
+              "public_model.json")
 
 sys.path.insert(0, str(ROOT / "src"))
 from label_audit import __version__  # noqa: E402
@@ -41,6 +42,7 @@ def build(out: Path) -> None:
         zf.write(WEB / "bridge.py", "bridge.py")
         zf.write(WEB / "learned.py", "learned.py")
         zf.write(WEB / "impact.py", "impact.py")
+        zf.write(WEB / "genome.py", "genome.py")
     (out / "version.json").write_text(json.dumps({"version": __version__}) + "\n")
     print(f"built {out} (label-audit {__version__})")
 

@@ -13,6 +13,12 @@ catch:
 - Demo Lab West, Central, Coast, Hill and Lake: clean labs, every letter right.
   They give the learned check enough labs to learn each drug from.
 
+It also writes web/example_genotypes.csv: made-up AMRFinderPlus gene symbols
+per isolate, in NCBI Pathogen Detection's column names. Genes follow the true
+MIC, not the submitted letter, so the genome sides with the MIC for Demo Lab
+North. One extra isolate, DEMO-S-009, has a KPC gene, a low meropenem MIC and
+an R letter: the case where the genome sides with the letter.
+
 Letters for the correct records come from label-audit itself, read against
 the newest EUCAST edition in web/breakpoints_eucast.csv.
 
@@ -75,8 +81,10 @@ def main() -> None:
         right = correct(KPN, "ceftazidime", mic)
         swapped = {"susceptible": "resistant", "resistant": "susceptible"}[right]
         add("Demo Lab North", biosample, KPN, "ceftazidime", mic, swapped)
-        add("Demo Lab North", biosample, KPN, "meropenem",
-            ["<=0.125", "0.25", "0.5", "16"][i % 4])
+        # Only isolates with a high ceftazidime MIC get a high meropenem MIC,
+        # so a carbapenemase gene never sits beside a low ceftazidime MIC.
+        mero = ["<=0.125", "0.25", "0.5"][i % 3] if i <= 16 else ["0.25", "16"][i % 2]
+        add("Demo Lab North", biosample, KPN, "meropenem", mero)
 
     # Demo Lab East: letters from before EUCAST tightened these breakpoints.
     east = [("ciprofloxacin", "0.5", "susceptible"),
@@ -98,6 +106,7 @@ def main() -> None:
     add("Demo Lab South", "DEMO-S-002", KPN, "meropenem", "0.25", "susceptible")
     add("Demo Lab South", "DEMO-S-002", KPN, "meropenem", "0.25", "resistant")
     add("Demo Lab South", "DEMO-S-003", KPN, "ciprofloxacin", "0.125", "suseptible")
+    add("Demo Lab South", "DEMO-S-009", KPN, "meropenem", "0.5", "resistant")
     for i, (drug, mic) in enumerate([("meropenem", "0.5"), ("meropenem", ">16"),
                                      ("ciprofloxacin", "2"), ("amikacin", "4"),
                                      ("amikacin", "32")], start=4):
@@ -117,7 +126,9 @@ def main() -> None:
 
     # Four more clean labs, so the learned check has other labs to learn from.
     kpn = {
-        "ceftazidime": ["0.25", "0.5", "0.25", "1", "0.5", "16", "32", ">32", "0.25", "2"],
+        # Same position, same isolate: a resistant meropenem MIC (positions 4
+        # and 8) always comes with a resistant ceftazidime MIC.
+        "ceftazidime": ["0.25", "0.5", "0.25", "1", "32", "16", "32", ">32", ">32", "2"],
         "meropenem": ["<=0.125", "0.25", "0.5", "<=0.125", "16", "0.25", "4", "0.5", ">16", "<=0.125"],
         "ciprofloxacin": ["0.06", "0.125", "<=0.06", "0.03", "2", ">4", "0.06", "0.5", "0.25", "4"],
         "gentamicin": ["0.5", "1", "<=0.5", "2", "8", "16", "0.5", "1", ">16", "0.5"],
@@ -144,6 +155,32 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(out)
     print(f"{len(out)} made-up records written to {path}")
+
+    # Made-up genotypes that follow each isolate's true MIC.
+    genes: dict[str, set] = {}
+    for rec in out:
+        organism, drug = rec["organism"], rec["drug"]
+        g = genes.setdefault(rec["biosample"], {"fosA", "oqxA", "oqxB", "blaSHV-11"}
+                             if organism == KPN else {"blaEC", "acrF", "mdtM"})
+        letter = interpret(parse_mic(rec["mic"]), newest[(organism, drug)]).category
+        if drug == "meropenem" and letter == "R":
+            g.add("blaKPC-2")
+        if drug == "ceftazidime" and letter in ("I", "R"):
+            g.add("blaCTX-M-15")
+        if drug == "ciprofloxacin" and letter == "R":
+            g.update({"gyrA_S83L=POINT", "parC_S80I=POINT"})
+        if drug == "ciprofloxacin" and letter == "I":
+            g.add("gyrA_S83L=POINT")
+        if drug == "gentamicin" and letter == "R":
+            g.add("aac(3)-IIa")
+    genes["DEMO-S-009"].add("blaKPC-2")   # a KPC isolate with a low meropenem MIC
+    gpath = ROOT / "web" / "example_genotypes.csv"
+    with gpath.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(["biosample_acc", "AMR_genotypes"])
+        for acc in sorted(genes):
+            writer.writerow([acc, ",".join(sorted(genes[acc]))])
+    print(f"{len(genes)} made-up genotypes written to {gpath}")
 
 
 if __name__ == "__main__":

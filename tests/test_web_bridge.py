@@ -19,17 +19,19 @@ def example(tmp_path_factory):
     out = tmp_path_factory.mktemp("web_out")
     data = json.loads(bridge.analyse(str(WEB / "example_records.csv"),
                                      str(WEB / "breakpoints_eucast.csv"), str(out),
-                                     public_model_path=str(WEB / "public_model.json")))
+                                     public_model_path=str(WEB / "public_model.json"),
+                                     genotypes_path=str(WEB / "example_genotypes.csv")))
     return data, out
 
 
 def test_example_fires_every_check(example):
     data, _ = example
     assert data["input_format"] == "records"
-    assert data["n_records"] == 339
+    assert data["n_records"] == 340
     fired = {c["code"] for c in data["checks"] if c["rows"] > 0}
     assert fired == {"C1_LETTER_MIC", "C2_NO_EDITION", "C3_OLD_EDITION",
-                     "C4_SWAP", "C5_DUPLICATE", "C6_FORMAT", "AI_UNUSUAL"}
+                     "C4_SWAP", "C5_DUPLICATE", "C6_FORMAT", "AI_UNUSUAL",
+                     "G1_GENE_CONFLICT"}
 
 
 def test_clean_lab_has_no_flags(example):
@@ -171,3 +173,38 @@ def test_harmonize_relabels_from_the_mic(tmp_path):
     assert len(north) == 24 and all(r["changed"] == "yes" for r in north)
     east = [r for r in rows if r["record_id"].startswith("DEMO-E-001")]
     assert east[0]["harmonized_letter"] == "I"   # ciprofloxacin MIC 0.5 under 16.1
+
+
+def _with_genotypes(tmp_path):
+    # explain() reads the state of the last analyse(), so run it here.
+    return json.loads(bridge.analyse(str(WEB / "example_records.csv"),
+                                     str(WEB / "breakpoints_eucast.csv"), str(tmp_path),
+                                     genotypes_path=str(WEB / "example_genotypes.csv")))
+
+
+def test_genome_sides_with_the_mic_for_the_reversed_lab(tmp_path):
+    data = _with_genotypes(tmp_path)
+    g = data["genome"]
+    north = next(lab for lab in g["labs"] if lab["bioproject"] == "Demo Lab North")
+    assert north["conflicts"] == 8          # 8 resistant MICs submitted as S, each with a gene
+    clean = [lab for lab in g["labs"] if lab["bioproject"] in
+             ("Demo Lab Central", "Demo Lab Coast", "Demo Lab Hill", "Demo Lab Lake")]
+    assert clean and all(lab["conflicts"] == 0 for lab in clean)
+    detail = json.loads(bridge.explain("DEMO-N-020|ceftazidime|1"))
+    assert detail["genome"]["verdict"] == "supports_mic"
+
+
+def test_genome_can_side_with_the_letter(tmp_path):
+    _with_genotypes(tmp_path)
+    detail = json.loads(bridge.explain("DEMO-S-009|meropenem|1"))
+    # KPC gene, MIC 0.5 (S), letter R: the gene agrees with the letter.
+    assert detail["genome"]["genes"] == ["blaKPC-2"]
+    assert detail["genome"]["verdict"] == "supports_letter"
+    assert detail["genome"]["conflict"] is False
+
+
+def test_no_genotype_file_means_no_genome_section(tmp_path):
+    data = json.loads(bridge.analyse(str(WEB / "example_records.csv"),
+                                     str(WEB / "breakpoints_eucast.csv"), str(tmp_path)))
+    assert data["genome"] is None
+    assert all(f["check"] != "G1_GENE_CONFLICT" for f in data["flags"])

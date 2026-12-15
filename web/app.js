@@ -28,6 +28,11 @@ const CHECKS = {
     name: "Can't be read",
     desc: "The MIC or the letter can't be parsed, so nothing else can be checked.",
   },
+  G1_GENE_CONFLICT: {
+    name: "Genome: resistance gene, but letter S",
+    desc: "The isolate carries a gene that usually makes this drug fail, but the lab reported S. Runs only when you add genotypes.",
+    genome: true,
+  },
   AI_UNUSUAL: {
     name: "AI: unusual letter for this MIC",
     desc: "A model trained on the other labs, with no breakpoint table, finds this letter unlikely for this MIC. It means most labs report a different letter here, not that this one is wrong.",
@@ -41,7 +46,7 @@ const LETTER_OF = {
   ns: "NS", nonsusceptible: "NS", "non susceptible": "NS",
 };
 const FLAG_ROWS_SHOWN = 500;
-const tagClass = (code) => (CHECKS[code].ai ? "ai" : CHECKS[code].info ? "info" : "");
+const tagClass = (code) => (CHECKS[code].ai ? "ai" : CHECKS[code].genome ? "genome" : CHECKS[code].info ? "info" : "");
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -164,15 +169,20 @@ let data = null;
 let isExample = false;
 let activeFilter = "all";
 
-async function runFile(name, bytes, example = false) {
+let genoFile = null;    // { name, bytes } the person added
+let lastInput = null;   // the last file checked, to rerun when genotypes are added
+
+async function runFile(name, bytes, example = false, exampleGenotypes = null) {
   if (busy) return;
   busy = true;
+  lastInput = { name, bytes: bytes.slice(0), example };
   document.querySelectorAll("#run-example, #run-example-2, #choose-file, #choose-file-2").forEach((b) => (b.disabled = true));
   setStatus(workerReady ? `Checking ${name}…` : "Loading the checker, then checking your file…", "busy");
   const started = performance.now();
   try {
     const blankStandard = $("#blank-eucast").checked ? "eucast" : "skip";
-    const res = await call({ type: "analyse", name, bytes, blankStandard }, [bytes]);
+    const genoBytes = example ? exampleGenotypes : genoFile ? genoFile.bytes.slice(0) : null;
+    const res = await call({ type: "analyse", name, bytes, blankStandard, genotypes: genoBytes }, [bytes]);
     data = JSON.parse(res.json);
     isExample = example;
     const secs = ((performance.now() - started) / 1000).toFixed(1);
@@ -189,9 +199,19 @@ async function runFile(name, bytes, example = false) {
 }
 
 async function runExample() {
-  const r = await fetch("example_records.csv");
-  const buf = await r.arrayBuffer();
-  runFile("example_records.csv", buf, true);
+  const [buf, geno] = await Promise.all([
+    fetch("example_records.csv").then((r) => r.arrayBuffer()),
+    fetch("example_genotypes.csv").then((r) => (r.ok ? r.arrayBuffer() : null)),
+  ]);
+  runFile("example_records.csv", buf, true, geno);
+}
+
+async function addGenotypes(file) {
+  if (!file) return;
+  genoFile = { name: file.name, bytes: await file.arrayBuffer() };
+  $("#geno-name").textContent = `Using ${file.name}.`;
+  if (lastInput && !lastInput.example) runFile(lastInput.name, lastInput.bytes.slice(0), false);
+  else setStatus(`Genotypes from ${file.name} will be used for the next file you check.`);
 }
 
 async function runUpload(file) {
@@ -210,6 +230,7 @@ function render() {
   renderStats();
   renderCheckBars();
   renderAI();
+  renderGenome();
   renderLabs();
   renderSwaps();
   activeFilter = "all";
@@ -241,7 +262,7 @@ function renderCheckBars() {
   $("#checks-chart").innerHTML = `<div class="bars">${data.checks.map((c) => {
     const info = CHECKS[c.code];
     const w = (100 * c.records) / max;
-    return `<div class="bar-row ${info.info ? "info" : ""} ${info.ai ? "ai" : ""} ${c.records ? "" : "zero"}" title="${esc(info.desc)}">
+    return `<div class="bar-row ${tagClass(c.code)} ${c.records ? "" : "zero"}" title="${esc(info.desc)}">
       <span class="bar-label">${esc(info.name)}${info.info ? "<small>for information</small>" : ""}</span>
       <span class="bar-val">${fmt(c.records)} record${c.records === 1 ? "" : "s"}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
@@ -428,6 +449,42 @@ function curveSVG(ai, d) {
 }
 
 // ---------------------------------------------------------------------------
+// Genome cross-check.
+function renderGenome() {
+  const g = data.genome;
+  if (!g) {
+    $("#genome-body").innerHTML = `<p class="panel-sub">Add a genotype file above to cross-check letters against resistance genes. The made-up example comes with made-up genotypes.</p>`;
+    return;
+  }
+  const tiles = [
+    [fmt(g.n_with_genotype), `results with a genotype (${fmt(g.n_samples)} isolates)`],
+    [fmt(g.n_predicted), "where a gene predicts the drug will fail"],
+    [fmt(g.n_conflicts), "gene found, but the letter is S"],
+    [`${fmt(g.supports_mic)} : ${fmt(g.supports_letter)}`, "rule flags the genome settles: siding with the MIC : siding with the letter"],
+  ];
+  const labs = g.labs.filter((l) => l.predicted > 0).slice(0, 10);
+  const labRows = labs.map((l) => `<tr><td>${esc(l.bioproject)}</td><td class="num">${fmt(l.predicted)}</td><td class="num">${fmt(l.conflicts)}</td><td class="num">${pct(l.conflicts / l.predicted)}</td></tr>`).join("");
+  const rules = g.rules.map((r) => `<tr><td>${esc(r.gene)}</td><td class="gene">${esc(r.symbol)}</td><td class="wrap">${esc(r.drugs.join(", "))}</td></tr>`).join("");
+  $("#genome-body").innerHTML = `<div class="stats ai-stats">${tiles.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("")}</div>
+    ${labs.length ? `<div class="table-wrap"><table><thead><tr><th>Lab (BioProject)</th><th class="num">Results where a gene predicts failure</th><th class="num">Gene found, letter S</th><th class="num">Share</th></tr></thead><tbody>${labRows}</tbody></table></div>` : ""}
+    <details class="rules"><summary>Gene-to-drug links used</summary>
+      <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Gene</th><th>Symbols</th><th>Drugs it usually makes fail</th></tr></thead><tbody>${rules}</tbody></table></div>
+      <p class="panel-sub" style="margin-top:8px">Only complete genes and point mutations count; partial or broken genes are ignored. OXA-48-like carbapenemases are left out because isolates carrying them often test susceptible to meropenem.</p>
+    </details>`;
+}
+
+function genomeSection(d) {
+  if (!d.has_genotypes) return "";
+  const g = d.genome;
+  if (!g) return `<h4>What the genome says</h4><p class="panel-sub">No genotype for this isolate in your genotype file.</p>`;
+  if (!g.genes.length) return `<h4>What the genome says</h4><p class="panel-sub">No gene on the list predicts that ${esc(d.drug)} will fail. That doesn't mean the isolate is susceptible: resistance has other causes.</p>`;
+  const verdict = g.verdict === "supports_mic" ? "The MIC agrees with the gene, so the letter is the likely error."
+    : g.verdict === "supports_letter" ? "The letter agrees with the gene. Either the MIC is wrong, or the gene is present but not doing much, which happens."
+    : g.conflict ? "The lab still reported S." : "The letter fits the gene.";
+  return `<h4>What the genome says</h4><p class="panel-sub">Found <span class="gene">${esc(g.genes.join(", "))}</span>, which usually ${g.genes.length > 1 ? "make" : "makes"} ${esc(d.drug)} fail. <b>${verdict}</b></p>`;
+}
+
+// ---------------------------------------------------------------------------
 // "Why was this flagged?" drawer with the dilution ladder.
 const LADDER_LABELS = { "-9": "0.002", "-8": "0.004", "-7": "0.008", "-6": "0.016", "-5": "0.03", "-4": "0.06", "-3": "0.125", "-2": "0.25", "-1": "0.5" };
 const stepLabel = (k) => LADDER_LABELS[k] ?? String(2 ** k);
@@ -457,6 +514,7 @@ async function openDetail(flag, row) {
     </dl>
     <div class="verdict">${others.map((f) => `<p><span class="tag ${tagClass(f.check)}">${esc(CHECKS[f.check].name)}</span> ${esc(f.reason)}</p>`).join("")}
       <p><b>${fitText}</b></p></div>
+    ${genomeSection(d)}
     ${d.ai && d.ai.curve ? `<h4>What the AI expects</h4>
       <p class="panel-sub">${d.ai.curve.source === "public" ? `Trained on public NCBI results from ${fmt(d.ai.curve.trained_labs)} labs.` : `Trained on ${fmt(d.ai.curve.trained_on)} results from ${fmt(d.ai.curve.trained_labs)} other labs in this file; this lab's own results were left out.`} The lines show the predicted chance of S, I and R at each MIC. It expects <b>${esc(d.ai.ai_letter)}</b> here and gives the submitted letter ${Math.round(100 * d.ai.p_given)}%.</p>
       <div class="legend"><span><i style="background:var(--s)"></i>S</span><span><i style="background:var(--i)"></i>I</span><span><i style="background:var(--r)"></i>R</span><span><i style="background:var(--agar)"></i>this MIC</span></div>
@@ -906,6 +964,8 @@ function initInputs() {
   $("#fill-sample").addEventListener("click", () => { $("#accessions").value = SAMPLE_ACCESSIONS; $("#accessions").focus(); });
   $("#run-stress").addEventListener("click", runStress);
   $("#harm-run").addEventListener("click", runHarmonize);
+  $("#choose-geno").addEventListener("click", () => $("#geno-input").click());
+  $("#geno-input").addEventListener("change", () => { addGenotypes($("#geno-input").files[0]); $("#geno-input").value = ""; });
   $("#detail-close").addEventListener("click", closeDetail);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#detail").hidden) closeDetail(); });
   fetch("version.json").then((r) => (r.ok ? r.json() : null)).then((v) => { if (v) $("#version").textContent = v.version; }).catch(() => {});

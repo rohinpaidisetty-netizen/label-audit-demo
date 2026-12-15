@@ -37,15 +37,20 @@ self.onmessage = async (event) => {
     const py = await ready;
     const bridge = py.pyimport("bridge");
     if (type === "analyse") {
-      const { name, bytes, blankStandard } = event.data;
+      const { name, bytes, blankStandard, genotypes } = event.data;
       py.runPython(
         "import os, shutil\nshutil.rmtree('/work', ignore_errors=True)\nos.makedirs('/work/out')",
       );
       const safe = name.replace(/[^A-Za-z0-9._-]/g, "_") || "upload.csv";
       const input = `/work/${safe}`;
       py.FS.writeFile(input, new Uint8Array(bytes));
+      let geno = null;
+      if (genotypes) {
+        geno = "/work/genotypes_input.txt";
+        py.FS.writeFile(geno, new Uint8Array(genotypes));
+      }
       const json = bridge.analyse(input, "/app/breakpoints_eucast.csv", "/work/out", blankStandard,
-        "/app/public_model.json");
+        "/app/public_model.json", geno);
       postMessage({ id, json });
     } else if (type === "explain") {
       postMessage({ id, json: bridge.explain(event.data.recordId) });

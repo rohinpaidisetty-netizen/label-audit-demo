@@ -32,7 +32,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-text">
         <h1 id="hero-title">Catch antibiotic results labeled with the wrong letter.</h1>
-        <p class="lede">Public bacterial genome databases store each antibiotic test twice: as a number, the MIC, and as a letter, S, I or R. label-audit checks that the two agree in two ways: with rules from every EUCAST breakpoint table from 2009 to 2026, and with a machine-learning model that learns the cutoffs from the labs' own data, so it also covers results tested under CLSI.</p>
+        <p class="lede">Public bacterial genome databases store each antibiotic test twice: as a number, the MIC, and as a letter, S, I or R. label-audit checks that the two agree with rules from every EUCAST breakpoint table from 2009 to 2026, with a machine-learning model that learns the cutoffs from the labs' own data, and, if you add genotypes, with the isolate's resistance genes.</p>
         <div class="actions">
           <button type="button" class="btn primary" id="run-example">Run the example</button>
           <button type="button" class="btn" id="choose-file">Check your own file</button>
@@ -71,6 +71,11 @@
         </div>
         <p class="drop-sub">Up to 1,000 accessions, separated by spaces, commas or new lines. Your browser asks NCBI directly. <button type="button" class="linkish" id="fill-sample">Fill in 39 public samples</button> from one BioProject to try it.</p>
       </div>
+      <div class="fetch geno">
+        <span class="fetch-label">Optional: add genotypes for a genome cross-check</span>
+        <p class="drop-sub">An NCBI Pathogen Detection table with BioSample and AMR genotypes columns, or a CSV of BioSample and genes. They are matched to your results by BioSample. <button type="button" class="linkish" id="choose-geno">Choose a genotype file</button> <span id="geno-name"></span></p>
+        <input type="file" id="geno-input" accept=".csv,.tsv,.txt" hidden>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite">Loading the checker. The first visit downloads about 10 MB.</p>
     </section>
 
@@ -96,6 +101,12 @@
         <p class="panel-sub">A model learns where each drug's S, I and R cutoffs fall from the letters labs actually reported. It is never given a breakpoint table. Each lab is scored by a model trained only on the other labs, and every lab counts equally, so one large lab can't outvote the rest. Flags come from confident learning (Northcutt, Jiang and Chuang, <i>Journal of Artificial Intelligence Research</i>, 2021). Drugs with fewer than 3 labs in your file use a model trained on public NCBI results instead.</p>
         <div class="stats ai-stats" id="ai-stats"></div>
         <div id="ai-groups" class="table-wrap"></div>
+      </div>
+
+      <div class="panel gene-panel" id="genome-panel">
+        <h3>Genome cross-check</h3>
+        <p class="panel-sub">When a letter and its MIC disagree, the rules can't tell which one is wrong. A resistance gene can. Each result's genotype is checked against a short list of strong gene-to-drug links, such as a KPC carbapenemase making meropenem fail. A missing gene proves nothing, because resistance has other causes, so only genes that are present count. Gene symbols are AMRFinderPlus's, as NCBI Pathogen Detection reports them.</p>
+        <div id="genome-body"></div>
       </div>
 
       <div class="panel" id="swap-panel">
@@ -202,7 +213,7 @@
           <li>The rules check EUCAST results only, because CLSI's tables can't be shared freely. Results tested under CLSI are checked by the AI alone.</li>
           <li>The AI learns from the labs in your file, or from public NCBI results when a drug has fewer than 3 labs. Where most labs share the same mistake, such as an old breakpoint table, it learns that mistake too.</li>
           <li>A flag means the letter and the MIC disagree. It doesn't say which one is wrong. Check with the lab before calling its data an error.</li>
-          <li>No genome data is used. Every check compares the letter with the MIC in the same record.</li>
+          <li>The rules and the AI use no genome data: they compare the letter with the MIC in the same record. The genome cross-check runs only when you add genotypes, uses a short list of strong gene-to-drug links, leaves out links that often test susceptible (such as OXA-48-like genes and meropenem), and never treats a missing gene as evidence.</li>
         </ul>
       </div>
     </section>

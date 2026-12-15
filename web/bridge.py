@@ -30,6 +30,7 @@ from label_audit.ncbi import import_ncbi
 from label_audit.records import REQUIRED, load_records
 from label_audit.report import write_outputs
 
+import genome
 import impact
 import learned
 
@@ -168,12 +169,15 @@ def _time_machine(records, table: Table) -> list[dict]:
     return out
 
 
-def _write_labels(path: Path, records, flags, table: Table, ai_scores: dict) -> None:
+def _write_labels(path: Path, records, flags, table: Table, ai_scores: dict,
+                  gene_conflicts: set) -> None:
     """Each record with the letter its MIC implies, the AI's view and its flags."""
     codes = defaultdict(list)
     for f in flags:
         if f.check not in codes[f.record_id]:
             codes[f.record_id].append(f.check)
+    for rid in gene_conflicts:
+        codes[rid].append(genome.CODE)
     for rid, sc in ai_scores.items():
         if sc["flag"]:
             codes[rid].append(learned.CODE)
@@ -238,8 +242,33 @@ def _ai_summary(records, res, rule_flags, table: Table, public: dict) -> dict:
     }
 
 
+def _genome(records, table: Table, genotypes_path: str | None):
+    """Genome view per record, or None without a genotype file."""
+    if not genotypes_path or not Path(genotypes_path).exists():
+        return None
+    genotypes = genome.load(genotypes_path)
+    implied = {}
+    for rec in records:
+        if checkable(rec, table):
+            row, letter = swap.implied_for(rec, table)
+            if row is not None and letter:
+                implied[rec.record_id] = letter
+    return genome.audit(records, genotypes, implied)
+
+
+def _gene_reason(rec, view) -> str:
+    genes = ", ".join(view["genes"])
+    these = "These usually make" if len(view["genes"]) > 1 else "This usually makes"
+    text = (f"{genes} found. {these} {rec.drug} fail, "
+            f"but the letter is {rec.letter_raw!r}")
+    if view["verdict"] == "supports_mic":
+        text += ". The MIC agrees with the gene, so the letter is the likely error"
+    return text
+
+
 def analyse(input_path: str, breakpoints_path: str, out_dir: str,
-            blank_standard: str = "eucast", public_model_path: str | None = None) -> str:
+            blank_standard: str = "eucast", public_model_path: str | None = None,
+            genotypes_path: str | None = None) -> str:
     """Run every check on one uploaded file. Returns JSON for the page."""
     input_path, out = Path(input_path), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -256,7 +285,10 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     write_outputs(out, result, records_path, Path(breakpoints_path), table)
     public = _public(public_model_path)
     ai = learned.audit(records, public=public.get("models"))
-    _write_labels(out / "labels_checked.csv", records, result.flags, table, ai["scores"])
+    gen = _genome(records, table, genotypes_path)
+    gene_conflicts = {rid for rid, v in gen["per"].items() if v["conflict"]} if gen else set()
+    _write_labels(out / "labels_checked.csv", records, result.flags, table, ai["scores"],
+                  gene_conflicts)
 
     by_id = {r.record_id: r for r in records}
     check_rows = Counter(f.check for f in result.flags)
@@ -279,7 +311,21 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
             "reason": f.reason,
         })
 
-    # The learned check's flags, after the rule flags, in the same shape.
+    # Genome conflicts, then the learned check's flags, after the rule flags.
+    gene_rows = []
+    for rec in records:
+        view = gen["per"].get(rec.record_id) if gen else None
+        if view and view["conflict"]:
+            gene_rows.append({
+                "record_id": rec.record_id, "biosample": rec.biosample,
+                "organism": rec.organism, "bioproject": rec.bioproject,
+                "drug": rec.drug, "check": genome.CODE, "level": "genome",
+                "submitted": rec.letter_raw, "mic": rec.mic_raw,
+                "implied": "R", "reason": _gene_reason(rec, view),
+            })
+    room = max(0, MAX_FLAG_ROWS - len(flags))
+    flags.extend(gene_rows[:room])
+
     ai_rows = []
     for rec in records:
         sc = ai["scores"].get(rec.record_id)
@@ -306,12 +352,14 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     for f in result.flags:
         if f.check not in codes[f.record_id]:
             codes[f.record_id].append(f.check)
+    for row in gene_rows:
+        codes[row["record_id"]].append(genome.CODE)
     for row in ai_rows:
         codes[row["record_id"]].append(learned.CODE)
     flagged_any = {f.record_id for f in result.flags}
     _state.clear()
     _state.update(records=by_id, table=table, flagged_ids=flagged_any, ai=ai,
-                  public=public, codes=dict(codes), out=out)
+                  public=public, codes=dict(codes), out=out, genome=gen)
 
     data = {
         "input_format": fmt,
@@ -323,7 +371,9 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
         "status_counts": dict(result.status_counts),
         "checks": [{"code": c, "rows": check_rows.get(c, 0),
                     "records": check_records[c]} for c in CHECK_CODES]
+        + [{"code": genome.CODE, "rows": len(gene_rows), "records": len(gene_rows)}]
         + [{"code": learned.CODE, "rows": len(ai_rows), "records": len(ai_rows)}],
+        "genome": gen["summary"] if gen else None,
         "ai": _ai_summary(records, ai, rule_flags, table, public),
         "impact": {
             "antibiogram": impact.antibiogram(records, table, flagged_any),
@@ -335,7 +385,7 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
         "n_labs": len({r.bioproject for r in records}),
         "n_labs_flagged": len({f.bioproject for f in result.flags}),
         "flags": flags,
-        "flags_truncated": len(result.flags) + len(ai_rows) > len(flags),
+        "flags_truncated": len(result.flags) + len(gene_rows) + len(ai_rows) > len(flags),
         "swaps": _swaps(result.summaries),
         "time_machine": _time_machine(records, table),
         "downloads": sorted(p.name for p in out.iterdir() if p.is_file()),
@@ -369,8 +419,12 @@ def explain(record_id: str) -> str:
     if sc:
         ai_view = {"p_given": sc["p_given"], "ai_letter": sc["ai_letter"],
                    "flag": sc["flag"], "probs": sc["probs"], "curve": learned.curve(ai_res, rec)}
+    gen = _state.get("genome")
+    gene_view = gen["per"].get(record_id) if gen else None
     return json.dumps({
         "ai": ai_view,
+        "genome": gene_view,
+        "has_genotypes": gen is not None,
         "record_id": rec.record_id,
         "biosample": rec.biosample,
         "bioproject": rec.bioproject,
