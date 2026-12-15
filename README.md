@@ -2,6 +2,24 @@
 
 This is a public copy of label-audit v0.5.0, made for the Arbiter Hacks V1 hackathon. The tool is developed in a private repository that I started in November 2026. Everything added during the hackathon comes after the "Import label-audit v0.5.0" commit.
 
+## Try it in your browser
+
+**https://rohinpaidisetty-netizen.github.io/label-audit-demo/**
+
+The page runs this Python package inside the browser with [Pyodide](https://pyodide.org), in a background thread. Files you check are never uploaded. It adds:
+
+- a one-click made-up example (`web/example_records.csv`, written by `web/make_example.py`) where every check fires;
+- a "why was this flagged?" panel that draws the MIC against every EUCAST edition's S/I/R cutoffs;
+- a grid for each lab whose S and R look reversed;
+- a breakpoint time machine: the same MICs read under each EUCAST edition from 1.0 (2009) to 16.1 (2026);
+- `labels_checked.csv`, the input with the letter each MIC implies and its flags added.
+
+The page's code is in `web/`. `web/bridge.py` connects the page to the package without changing any check, and `tests/test_web_bridge.py` tests it. The EUCAST table is `web/breakpoints_eucast.csv` (EUCAST Clinical Breakpoint Tables v1.0 to v16.1, *E. coli* and *K. pneumoniae*, each row citing its source sheet). To run the page locally:
+
+```bash
+python web/build_site.py && python -m http.server -d _site 8000
+```
+
 label-audit checks antimicrobial susceptibility labels in public bacterial genome datasets such as NCBI Pathogen Detection, and in hospital microbiology data such as the MIMIC-IV hosp module. For each isolate and drug it compares the reported S/I/R letter with the recorded MIC and the EUCAST breakpoint table, and flags labels that are likely wrong.
 
 ## Install
