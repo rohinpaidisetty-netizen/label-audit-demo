@@ -1,0 +1,8 @@
+bioproject,drug,n,n_decidable,agreement,swapped_agreement,c4_result
+PRJSYN1,notrealmycin,20,20,0.0000,1.0000,flagged
+PRJSYN1,testdrug_a,70,0,,,too few
+PRJSYN1,testdrug_b,50,0,,,too few
+PRJSYN1,testdrug_c,4,0,,,too few
+PRJSYN1,testdrug_d,3,0,,,too few
+PRJSYN2,notrealmycin,6,6,0.6667,0.3333,too few
+PRJSYN2,testdrug_a,60,0,,,too few

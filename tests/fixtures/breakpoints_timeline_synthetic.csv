@@ -1,0 +1,6 @@
+standard,version,organism_group,drug,s_le,r_gt,r_ge,source
+EUCAST,fake-0,Synthetic group T (not real),testdrug_a,4,8,,synthetic test values - not real
+EUCAST,fake-1,Synthetic group T (not real),testdrug_a,1,4,,synthetic test values - not real
+EUCAST,fake-2,Synthetic group T (not real),testdrug_a,1,4,,synthetic test values - not real
+EUCAST,fake-3,Synthetic group T (not real),testdrug_a,0.25,1,,synthetic test values - not real
+EUCAST,fake-9,Synthetic group T (not real),testdrug_b,1,4,,synthetic test values - not real

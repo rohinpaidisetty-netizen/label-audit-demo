@@ -1,0 +1,4 @@
+standard,version,organism_group,drug,s_le,r_gt,r_ge,source
+EUCAST,synthetic-1,Synthetic group A (not real),notrealmycin,2,8,,synthetic test values - not real
+EUCAST,synthetic-1,Synthetic group A (not real),fakeacillin,1,1,,synthetic test values - not real
+CLSI,synthetic-1,Synthetic group A (not real),notrealmycin,2,,8,synthetic test values - not real

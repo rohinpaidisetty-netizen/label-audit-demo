@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "label-audit"
+description = "Flag likely-wrong antimicrobial susceptibility lab labels in public genome datasets"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+label-audit = "label_audit.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "label_audit.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+label_audit = ["_commit.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

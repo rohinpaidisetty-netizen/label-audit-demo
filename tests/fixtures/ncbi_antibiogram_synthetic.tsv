@@ -1,0 +1,14 @@
+BioSample	BioProject	Organism	Antibiotic	Resistance_Phenotype	measurement sign	Measurement	Measurement Units	Laboratory Typing Method	Laboratory Typing Platform	Vendor	Laboratory_Typing_Method_Version_or_Reagent	Testing Standard
+SAMNSYN0001	PRJNASYN1	Synthetic organism A (not real)	NotRealMycin 	Resistant	=	16	mg/L	MIC				CLSI
+SAMNSYN0001	PRJNASYN1	Synthetic organism A (not real)	notrealmycin	susceptible	<=	0.5	MG/L	broth dilution	synthetic platform (not real)	synthetic vendor (not real)		EUCAST
+SAMNSYN0002	PRJNASYN1	Synthetic organism A (not real)	fakeacillin	S	>	8	mg/L	agar dilution				eucast
+SAMNSYN0002	PRJNASYN1	Synthetic organism A (not real)	notrealmycin	intermediate	=	2	mg/L	MIC				missing
+SAMNSYN0003	PRJNASYN1	Synthetic organism A (not real)	notrealmycin	R		4	mg/l	MIC				not determined
+SAMNSYN0003	PRJNASYN1	Synthetic organism A (not real)	fakeacillin	S	==	1	mg/L	MIC				
+SAMNSYN0004	PRJNASYN2	Synthetic organism B (not real)	notrealmycin	S	=	1	mg/L	MIC				Other standard (synthetic)
+SAMNSYN0004	PRJNASYN2	Synthetic organism B (not real)	notrealmycin	S		22	mm	disk diffusion		synthetic vendor (not real)		
+SAMNSYN0004	PRJNASYN2	Synthetic organism B (not real)	fakeacillin	S		19	MM					
+SAMNSYN0005	PRJNASYN2	Synthetic organism B (not real)	notrealmycin	S	=		mg/L	MIC				EUCAST
+SAMNSYN0005	PRJNASYN2	Synthetic organism B (not real)	notrealmycin	S		not determined	mg/L	MIC				EUCAST
+SAMNSYN0005	PRJNASYN2	Synthetic organism B (not real)	fakeacillin	S	=	2	ug/mL	MIC				EUCAST
+SAMNSYN0006	PRJNASYN2	synthetic organism a (NOT REAL)	notrealmycin	R	>=	32	mg/L	MIC				Not Applicable

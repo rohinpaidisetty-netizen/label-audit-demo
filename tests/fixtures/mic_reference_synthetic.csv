@@ -1,0 +1,4 @@
+species,drug,ref_mode_mg_l,ecoff_mg_l,source,accessed
+Synthetic group A (not real),testdrug_a,0.25,1,invented test values - not real,2026-01-01
+Synthetic group A (not real),testdrug_b,0.25,1,invented test values - not real,2026-01-01
+Synthetic group A (not real),testdrug_c,0.125,0.5,invented test values - not real,2026-01-01
