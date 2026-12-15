@@ -4,15 +4,17 @@ importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
 
 const ready = (async () => {
   const py = await loadPyodide();
-  const [zip, table] = await Promise.all([
+  const [zip, table, model] = await Promise.all([
     fetch("label_audit.zip").then((r) => {
       if (!r.ok) throw new Error(`label_audit.zip: HTTP ${r.status}`);
       return r.arrayBuffer();
     }),
     fetch("breakpoints_eucast.csv").then((r) => r.text()),
+    fetch("public_model.json").then((r) => (r.ok ? r.text() : "")),
   ]);
   py.unpackArchive(zip, "zip", { extractDir: "/app" });
   py.FS.writeFile("/app/breakpoints_eucast.csv", table);
+  if (model) py.FS.writeFile("/app/public_model.json", model);
   py.runPython("import sys\nsys.path.insert(0, '/app')\nimport bridge");
   return py;
 })();
@@ -42,7 +44,8 @@ self.onmessage = async (event) => {
       const safe = name.replace(/[^A-Za-z0-9._-]/g, "_") || "upload.csv";
       const input = `/work/${safe}`;
       py.FS.writeFile(input, new Uint8Array(bytes));
-      const json = bridge.analyse(input, "/app/breakpoints_eucast.csv", "/work/out", blankStandard);
+      const json = bridge.analyse(input, "/app/breakpoints_eucast.csv", "/work/out", blankStandard,
+        "/app/public_model.json");
       postMessage({ id, json });
     } else if (type === "explain") {
       postMessage({ id, json: bridge.explain(event.data.recordId) });

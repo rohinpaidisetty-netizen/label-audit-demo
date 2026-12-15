@@ -28,6 +28,11 @@ const CHECKS = {
     name: "Can't be read",
     desc: "The MIC or the letter can't be parsed, so nothing else can be checked.",
   },
+  AI_UNUSUAL: {
+    name: "AI: unusual letter for this MIC",
+    desc: "A model trained on the other labs, with no breakpoint table, finds this letter unlikely for this MIC. It means most labs report a different letter here, not that this one is wrong.",
+    ai: true,
+  },
 };
 const CODES = Object.keys(CHECKS);
 const LETTER_OF = {
@@ -36,6 +41,7 @@ const LETTER_OF = {
   ns: "NS", nonsusceptible: "NS", "non susceptible": "NS",
 };
 const FLAG_ROWS_SHOWN = 500;
+const tagClass = (code) => (CHECKS[code].ai ? "ai" : CHECKS[code].info ? "info" : "");
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -203,6 +209,7 @@ function render() {
   $("#example-note").hidden = !isExample;
   renderStats();
   renderCheckBars();
+  renderAI();
   renderLabs();
   renderSwaps();
   activeFilter = "all";
@@ -231,7 +238,7 @@ function renderCheckBars() {
   $("#checks-chart").innerHTML = `<div class="bars">${data.checks.map((c) => {
     const info = CHECKS[c.code];
     const w = (100 * c.records) / max;
-    return `<div class="bar-row ${info.info ? "info" : ""} ${c.records ? "" : "zero"}" title="${esc(info.desc)}">
+    return `<div class="bar-row ${info.info ? "info" : ""} ${info.ai ? "ai" : ""} ${c.records ? "" : "zero"}" title="${esc(info.desc)}">
       <span class="bar-label">${esc(info.name)}${info.info ? "<small>for information</small>" : ""}</span>
       <span class="bar-val">${fmt(c.records)} record${c.records === 1 ? "" : "s"}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
@@ -288,7 +295,8 @@ function renderSwaps() {
 function renderFilters() {
   const counts = {};
   for (const f of data.flags) counts[f.check] = (counts[f.check] || 0) + 1;
-  const chips = [["all", `All (${fmt(data.n_flag_rows)})`]].concat(
+  const total = data.checks.reduce((n, c) => n + c.rows, 0);
+  const chips = [["all", `All (${fmt(total)})`]].concat(
     CODES.filter((c) => counts[c]).map((c) => [c, `${CHECKS[c].name} (${fmt(data.checks.find((x) => x.code === c).rows)})`]),
   );
   $("#filters").innerHTML = chips.map(([k, label]) =>
@@ -317,13 +325,13 @@ function renderFlags() {
   } else {
     $("#flags-table").innerHTML = `<table><thead><tr><th>Kind</th><th>Lab</th><th>Isolate</th><th>Drug</th><th class="num">MIC</th><th>Submitted</th><th>MIC says</th></tr></thead><tbody>${
       shown.map((f, i) => `<tr class="clickable" tabindex="0" data-i="${data.flags.indexOf(f)}" aria-label="${esc(`${CHECKS[f.check].name}: ${f.biosample} ${f.drug}`)}">
-        <td><span class="tag ${CHECKS[f.check].info ? "info" : ""}">${esc(CHECKS[f.check].name)}</span></td>
+        <td><span class="tag ${tagClass(f.check)}">${esc(CHECKS[f.check].name)}</span></td>
         <td>${esc(f.bioproject)}</td><td>${esc(f.biosample)}</td><td>${esc(f.drug)}</td>
         <td class="num">${esc(f.mic)}</td><td>${letterChip(f.submitted)}</td><td>${letterChip(f.implied)}</td></tr>`).join("")
     }</tbody></table>`;
   }
   const more = $("#flags-more");
-  const total = activeFilter === "all" ? data.n_flag_rows : data.checks.find((c) => c.code === activeFilter).rows;
+  const total = activeFilter === "all" ? data.checks.reduce((n, c) => n + c.rows, 0) : data.checks.find((c) => c.code === activeFilter).rows;
   more.hidden = total <= shown.length;
   more.textContent = `Showing ${fmt(shown.length)} of ${fmt(total)} flags. All of them are in flags.csv below.`;
   $("#flags-table").querySelectorAll("tr.clickable").forEach((tr) => {
@@ -331,6 +339,89 @@ function renderFlags() {
     tr.addEventListener("click", open);
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   });
+}
+
+// ---------------------------------------------------------------------------
+// What the AI learned.
+const mgl = (v) => (v == null ? "" : v >= 1 ? String(v) : String(+v.toPrecision(3)));
+const cutText = (range) => (!range ? "–" : range[0] === range[1] ? mgl(range[0]) : `${mgl(range[0])} to ${mgl(range[1])}`);
+const STATUS = {
+  learned: "learned from this file",
+  "public model": "public NCBI model",
+  "too few results": "too few results",
+  "too few labs": "too few labs",
+  "almost all one letter": "almost all one letter",
+  "letters don't rise with MIC": "letters don't rise with MIC",
+};
+
+function renderAI() {
+  const ai = data.ai;
+  const clsi = ai.scored_by_standard.CLSI || 0;
+  const ag = ai.agreement;
+  const ruleFlags = ag.both + ag.rules_only;
+  const tiles = [
+    [fmt(ai.n_scored), `results the AI scored (${pct(data.n_records ? ai.n_scored / data.n_records : 0)} of the file)`],
+    [fmt(clsi), "of them tested under CLSI, which the rules can't check"],
+    [fmt(ai.n_flagged), "results the AI flags"],
+    [ruleFlags ? pct(ag.both / ruleFlags) : "–", ruleFlags ? `of rule flags on EUCAST results the AI also found (${fmt(ag.both)} of ${fmt(ruleFlags)})` : "no rule flags to compare with"],
+  ];
+  $("#ai-stats").innerHTML = tiles.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  const rows = ai.groups.filter((g) => g.status === "learned" || g.status === "public model" || g.n >= 30).slice(0, 24);
+  if (!rows.length) {
+    $("#ai-groups").innerHTML = `<p class="panel-sub" style="padding:12px">No drug in this file has enough results for the model.</p>`;
+    return;
+  }
+  const match = (learnedRange, published) => {
+    if (!learnedRange || published == null) return "";
+    const k = Math.round(Math.log2(published));
+    const ok = Math.round(Math.log2(learnedRange[0])) <= k && k <= Math.round(Math.log2(learnedRange[1]));
+    return `<span class="match ${ok ? "yes" : "no"}">${ok ? "✓" : "≠"}</span>`;
+  };
+  $("#ai-groups").innerHTML = `<table><thead><tr><th>Drug</th><th>Standard</th><th class="num">Results</th><th class="num">Labs</th>
+    <th>Learned S ≤</th><th>Learned R ></th><th>Newest EUCAST</th><th class="num">AI flags</th><th>Scored by</th></tr></thead><tbody>${
+    rows.map((g) => {
+      const pub = g.published;
+      return `<tr><td>${esc(g.drug)}, <i>${esc(g.organism)}</i></td><td>${esc(g.standard)}</td>
+        <td class="num">${fmt(g.n)}</td><td class="num">${fmt(g.labs)}</td>
+        <td>${g.status === "learned" ? `${cutText(g.learned_s_le)} ${match(g.learned_s_le, pub && pub.s_le)}` : "–"}</td>
+        <td>${g.status === "learned" ? `${cutText(g.learned_r_gt)} ${match(g.learned_r_gt, pub && pub.r_gt)}` : "–"}</td>
+        <td>${pub ? `S ≤ ${mgl(pub.s_le)}, R > ${mgl(pub.r_gt)} (${esc(pub.version)})` : "–"}</td>
+        <td class="num">${g.status === "learned" || g.status === "public model" ? fmt(g.flags) : ""}</td>
+        <td class="wrap">${esc(STATUS[g.status] || g.status)}</td></tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+function curveSVG(ai, d) {
+  const pts = ai.curve.points;
+  const W = 600, H = 230, left = 44, right = 16, top = 14, bottom = 40;
+  const kMin = pts[0].k, kMax = pts.at(-1).k;
+  const x = (k) => left + ((k - kMin) / Math.max(1, kMax - kMin)) * (W - left - right);
+  const y = (p) => top + (1 - p) * (H - top - bottom);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Predicted chance of S, I and R by MIC for ${d.drug}`)}">`;
+  for (const v of [0, 0.5, 1]) {
+    s += `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "var(--axis)" : "#e7ebe9"}" stroke-width="1"/>`;
+    s += `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--ink-2)">${v * 100}%</text>`;
+  }
+  pts.forEach((p, i) => {
+    if (i % (pts.length > 14 ? 2 : 1) === 0) s += `<text x="${x(p.k)}" y="${H - bottom + 16}" text-anchor="middle" font-size="10" fill="var(--ink-2)">${stepLabel(p.k)}</text>`;
+  });
+  s += `<text x="${left}" y="${H - 6}" font-size="10" fill="var(--ink-2)">MIC, mg/L</text>`;
+  const kx = ai.curve.k;
+  s += `<line x1="${x(kx)}" x2="${x(kx)}" y1="${top}" y2="${H - bottom}" stroke="var(--agar)" stroke-width="3" opacity=".8"/>`;
+  for (const [L, c] of [["S", "--s"], ["I", "--i"], ["R", "--r"]]) {
+    const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.k).toFixed(1)},${y(p[L]).toFixed(1)}`).join(" ");
+    s += `<path d="${path}" fill="none" stroke="var(${c})" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const last = pts.at(-1), first = pts[0];
+    const end = L === "S" ? first : last;
+    s += `<text x="${x(end.k) + (L === "S" ? 6 : -6)}" y="${y(end[L]) + (end[L] > 0.9 ? 14 : -6)}" text-anchor="${L === "S" ? "start" : "end"}" font-size="11" font-weight="700" fill="var(--ink)">${L}</text>`;
+  }
+  const L = d.letter && "SIR".includes(d.letter) ? d.letter : null;
+  if (L) {
+    const p = ai.probs[L];
+    s += `<circle cx="${x(kx)}" cy="${y(p)}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/>`;
+    s += `<text x="${x(kx) + 10}" y="${y(p) - 8}" font-size="11" font-weight="700" fill="var(--ink)">submitted ${L}: ${Math.round(100 * p)}%</text>`;
+  }
+  return s + "</svg>";
 }
 
 // ---------------------------------------------------------------------------
@@ -361,11 +452,16 @@ async function openDetail(flag, row) {
       <dt>Submitted</dt><dd>${letterChip(d.submitted)} ${esc(d.submitted)}</dd>
       <dt>Edition named</dt><dd>${d.standard_version ? `EUCAST ${esc(d.standard_version)}` : "none"}</dd>
     </dl>
-    <div class="verdict">${others.map((f) => `<p><span class="tag ${CHECKS[f.check].info ? "info" : ""}">${esc(CHECKS[f.check].name)}</span> ${esc(f.reason)}</p>`).join("")}
+    <div class="verdict">${others.map((f) => `<p><span class="tag ${tagClass(f.check)}">${esc(CHECKS[f.check].name)}</span> ${esc(f.reason)}</p>`).join("")}
       <p><b>${fitText}</b></p></div>
+    ${d.ai && d.ai.curve ? `<h4>What the AI expects</h4>
+      <p class="panel-sub">${d.ai.curve.source === "public" ? `Trained on public NCBI results from ${fmt(d.ai.curve.trained_labs)} labs.` : `Trained on ${fmt(d.ai.curve.trained_on)} results from ${fmt(d.ai.curve.trained_labs)} other labs in this file; this lab's own results were left out.`} The lines show the predicted chance of S, I and R at each MIC. It expects <b>${esc(d.ai.ai_letter)}</b> here and gives the submitted letter ${Math.round(100 * d.ai.p_given)}%.</p>
+      <div class="legend"><span><i style="background:var(--s)"></i>S</span><span><i style="background:var(--i)"></i>I</span><span><i style="background:var(--r)"></i>R</span><span><i style="background:var(--agar)"></i>this MIC</span></div>
+      <div id="curve">${curveSVG(d.ai, d)}</div>` : ""}
+    ${d.editions.length ? `<h4>What the EUCAST rules say</h4>
     <div class="legend"><span><i style="background:var(--s)"></i>S</span><span><i style="background:var(--i)"></i>I</span><span><i style="background:var(--r)"></i>R</span><span><i style="background:none;outline:2.5px solid var(--agar);outline-offset:-2px"></i>this MIC</span></div>
-    <div id="ladder">${d.editions.length ? ladderSVG(d) : ""}</div>
-    <p class="panel-sub">Each row is one EUCAST edition. The colored cells show which dilution steps read as S, I or R in that edition; the outlined column is this result's MIC.</p>`;
+    <div id="ladder">${ladderSVG(d)}</div>
+    <p class="panel-sub">Each row is one EUCAST edition. The colored cells show which dilution steps read as S, I or R in that edition; the outlined column is this result's MIC.</p>` : `<p class="panel-sub">No EUCAST breakpoints apply to this result${d.standard === "CLSI" ? ", because it was tested under CLSI" : ""}, so only the AI can judge it.</p>`}`;
   const panel = $("#detail");
   panel.hidden = false;
   panel.focus();
@@ -470,7 +566,7 @@ function drawTimeMachine(t) {
 
 // ---------------------------------------------------------------------------
 // Downloads.
-const DOWNLOAD_ORDER = ["labels_checked.csv", "flags.csv", "report.html", "bioproject_summary.csv", "run_record.json", "records.csv", "records.import_summary.json"];
+const DOWNLOAD_ORDER = ["labels_checked.csv", "flags.csv", "ai_flags.csv", "report.html", "bioproject_summary.csv", "run_record.json", "records.csv", "records.import_summary.json"];
 function renderDownloads() {
   const names = DOWNLOAD_ORDER.filter((n) => data.downloads.includes(n));
   $("#downloads").innerHTML = names.map((n) => `<button type="button" class="btn" data-name="${esc(n)}">${esc(n)}</button>`).join("");
@@ -590,13 +686,14 @@ async function runStress() {
       const by = Object.entries(r.checks).sort((a, b) => b[1] - a[1]).map(([c]) => CHECKS[c].name).join(", ");
       return `<tr><td class="wrap"><b>${PLANTED[r.kind].name}</b><br><span class="ci">${PLANTED[r.kind].desc}</span></td>
         <td class="num">${fmt(r.planted)}</td><td class="num">${fmt(r.caught)}</td>
-        <td>${share == null ? "none planted" : `<b>${pct(share)}</b> ${ci(r.ci)}`}</td><td class="wrap">${esc(by)}</td></tr>`;
+        <td>${share == null ? "none planted" : `<b>${pct(share)}</b> ${ci(r.ci)}`}</td>
+        <td>${share == null ? "" : `<b>${pct(r.ai_caught / r.planted)}</b> ${ci(r.ai_ci)}`}</td><td class="wrap">${esc(by)}</td></tr>`;
     }).join("");
     const lab = d.swapped_lab ? ` The reversed lab was picked at random (${esc(d.swapped_lab.drug)}, ${fmt(d.swapped_lab.n)} results) and isn't named, because its real letters were fine.` : " No lab and drug had 20 clean S and R results, so no lab was reversed.";
     $("#stress-out").innerHTML = `<div class="table-wrap"><table>
-      <thead><tr><th>Planted error</th><th class="num">Planted</th><th class="num">Caught</th><th>Share caught (95% CI)</th><th>Caught by</th></tr></thead>
+      <thead><tr><th>Planted error</th><th class="num">Planted</th><th class="num">Caught by rules</th><th>Rules: share caught (95% CI)</th><th>AI: share caught (95% CI)</th><th>Rules that caught it</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-      <p class="panel-sub" style="margin-top:12px">Clean results wrongly flagged: <b>${fmt(d.false_flags)} of ${fmt(d.n_clean)}</b> ${ci(d.false_ci)}. Errors were planted among ${fmt(d.n_base)} clean results.${lab} Run it again for a new random draw.</p>`;
+      <p class="panel-sub" style="margin-top:12px">Clean results wrongly flagged: rules <b>${fmt(d.false_flags)} of ${fmt(d.n_clean)}</b> ${ci(d.false_ci)}, AI <b>${fmt(d.ai_false_flags)} of ${fmt(d.n_clean)}</b> ${ci(d.ai_false_ci)}. Errors were planted among ${fmt(d.n_base)} clean results.${lab} The rules catch every planted error by design; the AI never sees a breakpoint table, so its misses show where learning from data alone falls short. Run it again for a new random draw.</p>`;
   } catch (err) {
     $("#stress-out").innerHTML = `<p class="status error">The self-test failed: ${esc(err.message)}</p>`;
   } finally {
@@ -622,7 +719,7 @@ function initTips() {
 // ---------------------------------------------------------------------------
 function initHow() {
   $("#check-list").innerHTML = CODES.map((c) =>
-    `<div class="${CHECKS[c].info ? "info" : ""}"><dt>${esc(CHECKS[c].name)}</dt><dd>${esc(CHECKS[c].desc)}</dd></div>`).join("");
+    `<div class="${tagClass(c)}"><dt>${esc(CHECKS[c].name)}</dt><dd>${esc(CHECKS[c].desc)}</dd></div>`).join("");
 }
 
 function initInputs() {
