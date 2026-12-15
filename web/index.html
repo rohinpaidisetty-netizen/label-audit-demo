@@ -71,6 +71,11 @@
         </div>
         <p class="drop-sub">Up to 1,000 accessions, separated by spaces, commas or new lines. Your browser asks NCBI directly. <button type="button" class="linkish" id="fill-sample">Fill in 39 public samples</button> from one BioProject to try it.</p>
       </div>
+      <div class="fetch">
+        <span class="fetch-label">Optional: your own breakpoint table</span>
+        <p class="drop-sub">US labs use CLSI, whose tables can't be shared freely. If you have a licensed copy, add it in label-audit's format and the rules will check CLSI results too. <button type="button" class="linkish" id="choose-table">Choose a table</button> or <button type="button" class="linkish" id="table-template">download a blank template</button>. <span id="table-name"></span></p>
+        <input type="file" id="table-input" accept=".csv" hidden>
+      </div>
       <div class="fetch geno">
         <span class="fetch-label">Optional: add genotypes for a genome cross-check</span>
         <p class="drop-sub">An NCBI Pathogen Detection table with BioSample and AMR genotypes columns, or a CSV of BioSample and genes. They are matched to your results by BioSample. <button type="button" class="linkish" id="choose-geno">Choose a genotype file</button> <span id="geno-name"></span></p>
@@ -94,6 +99,12 @@
           <h3>Labs with the most flagged records</h3>
           <div id="labs-table"></div>
         </div>
+      </div>
+
+      <div class="panel" id="editions-panel">
+        <h3>Which table is each lab using?</h3>
+        <p class="panel-sub">Some results only get their letter under certain breakpoint editions. For each lab, label-audit matches those results against every edition and reports the editions that fit best. A lab whose letters fit only old tables may not have updated. A lab whose letters fit no table at all has errors, not an old table. Without test dates this shows which table a lab follows, not when.</p>
+        <div id="editions-table"></div>
       </div>
 
       <div class="panel ai-panel" id="ai-panel">
@@ -188,6 +199,8 @@
 
       <div class="panel downloads">
         <h3>Download the results</h3>
+        <div class="download-row"><button type="button" class="btn primary" id="open-report">Open the adjudication report</button></div>
+        <p class="panel-sub">One printable page that records how every label was checked: the input file's fingerprint, the tool version, each breakpoint table and its fingerprint, every check's fixed thresholds, the results and a sign-off line. Print it to PDF for a validation study or a quality file.</p>
         <div id="downloads" class="download-row"></div>
         <p class="panel-sub"><b>labels_checked.csv</b> is your file with the letter each MIC implies and its flags added, so you can drop or fix bad labels before training a model on the data.</p>
         <div class="harmonize">

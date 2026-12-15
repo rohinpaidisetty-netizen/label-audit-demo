@@ -206,6 +206,12 @@ details.rules summary { cursor: pointer; font-weight: 700; font-size: 0.95rem; }
 #tm-chart svg, #ladder svg { width: 100%; height: auto; display: block; }
 .tm-row:hover .tm-hit { fill: rgba(23,32,29,0.04); }
 
+/* Which table */
+.verdict-tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--line); white-space: nowrap; }
+.verdict-tag.older { border-color: var(--agar); }
+.verdict-tag.current { border-color: #0b6b2b; color: #0b6b2b; }
+.verdict-tag.bad { border-color: var(--r); color: #b3261e; }
+
 /* Impact */
 .sim-controls { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; margin: 4px 0 14px; }
 .slider { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.92rem; }

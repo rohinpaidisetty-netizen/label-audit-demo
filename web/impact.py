@@ -13,7 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from label_audit.breakpoints import interpret
-from label_audit.checks.common import Table, checkable
+from label_audit.checks.common import Table, checkable, effective_standard
 from label_audit.mic import bounds, snap
 
 MIN_ISOLATES = 30   # CLSI M39 reports percent susceptible only from 30+ isolates
@@ -58,10 +58,10 @@ def antibiogram(records, table: Table, flagged_ids: set) -> list[dict]:
     groups = defaultdict(list)
     for rec in _first_per_isolate(records):
         if checkable(rec, table) and rec.letter in ("S", "I", "R", "NS"):
-            groups[(rec.organism, rec.drug)].append(rec)
+            groups[(effective_standard(rec, table), rec.organism, rec.drug)].append(rec)
     rows = []
-    for (organism, drug), recs in groups.items():
-        newest = table.editions("EUCAST", drug, organism)
+    for (standard, organism, drug), recs in groups.items():
+        newest = table.editions(standard, drug, organism)
         if not newest or len(recs) < MIN_ISOLATES:
             continue
         newest = newest[-1]
@@ -74,7 +74,7 @@ def antibiogram(records, table: Table, flagged_ids: set) -> list[dict]:
         kept = [r.letter for r, _ in both if r.record_id not in flagged_ids]
         dropped = _share_s(kept)
         rows.append({
-            "organism": organism, "drug": drug, "edition": newest.version,
+            "organism": organism, "drug": drug, "standard": standard, "edition": newest.version,
             "submitted": submitted, "rederived": rederived, "flags_dropped": dropped,
             "changed": sum(1 for r, c in both if (r.letter == "S") != (c == "S")),
             "delta": None if submitted["pct"] is None else rederived["pct"] - submitted["pct"],
@@ -96,7 +96,7 @@ def simulator(records, table: Table) -> list[dict]:
     groups = defaultdict(Counter)
     letters = defaultdict(Counter)
     for rec in _first_per_isolate(records):
-        if checkable(rec, table):
+        if checkable(rec, table) and effective_standard(rec, table) == "EUCAST":
             groups[(rec.organism, rec.drug)][_steps(rec)] += 1
             letters[(rec.organism, rec.drug)][rec.letter or "?"] += 1
     out = []

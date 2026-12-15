@@ -170,6 +170,7 @@ let isExample = false;
 let activeFilter = "all";
 
 let genoFile = null;    // { name, bytes } the person added
+let tableFile = null;   // { name, bytes } a breakpoint table the person added
 let lastInput = null;   // the last file checked, to rerun when genotypes are added
 
 async function runFile(name, bytes, example = false, exampleGenotypes = null) {
@@ -182,11 +183,18 @@ async function runFile(name, bytes, example = false, exampleGenotypes = null) {
   try {
     const blankStandard = $("#blank-eucast").checked ? "eucast" : "skip";
     const genoBytes = example ? exampleGenotypes : genoFile ? genoFile.bytes.slice(0) : null;
-    const res = await call({ type: "analyse", name, bytes, blankStandard, genotypes: genoBytes }, [bytes]);
+    const userTable = !example && tableFile ? tableFile.bytes.slice(0) : null;
+    const names = JSON.stringify({
+      input: name,
+      genotypes: example ? "example_genotypes.csv" : genoFile ? genoFile.name : "",
+      table: tableFile ? tableFile.name : "",
+    });
+    const res = await call({ type: "analyse", name, bytes, blankStandard, genotypes: genoBytes, userTable, names }, [bytes]);
     data = JSON.parse(res.json);
     isExample = example;
     const secs = ((performance.now() - started) / 1000).toFixed(1);
-    setStatus(`Checked ${fmt(data.n_records)} records from ${name} in ${secs} s.`);
+    const ct = data.custom_table;
+    setStatus(`Checked ${fmt(data.n_records)} records from ${name} in ${secs} s.${ct ? ` Your table ${ct.name} added ${fmt(ct.rows)} ${ct.standards.join(" and ")} rows.` : ""}`);
     render();
     $("#results").hidden = false;
     $("#results").scrollIntoView({ block: "start" });
@@ -204,6 +212,23 @@ async function runExample() {
     fetch("example_genotypes.csv").then((r) => (r.ok ? r.arrayBuffer() : null)),
   ]);
   runFile("example_records.csv", buf, true, geno);
+}
+
+async function addTable(file) {
+  if (!file) return;
+  tableFile = { name: file.name, bytes: await file.arrayBuffer() };
+  $("#table-name").textContent = `Using ${file.name}.`;
+  if (lastInput && !lastInput.example) runFile(lastInput.name, lastInput.bytes.slice(0), false);
+  else setStatus(`${file.name} will be used with the next file you check (not with the made-up example).`);
+}
+
+function downloadTemplate() {
+  const text = "standard,version,organism_group,drug,s_le,r_gt,r_ge,source\n";
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "breakpoints_template.csv";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 async function addGenotypes(file) {
@@ -229,6 +254,7 @@ function render() {
   $("#example-note").hidden = !isExample;
   renderStats();
   renderCheckBars();
+  renderEditions();
   renderAI();
   renderGenome();
   renderLabs();
@@ -250,7 +276,7 @@ function renderStats() {
   const shareFlagged = d.n_checkable ? d.n_records_flagged / d.n_checkable : 0;
   const tiles = [
     [fmt(d.n_records), "records read"],
-    [fmt(d.n_checkable), `checked against EUCAST (${pct(shareChecked)})`],
+    [fmt(d.n_checkable), `checked by the rules (${pct(shareChecked)})`],
     [fmt(d.n_records_flagged), `records flagged${d.n_checkable ? ` (${pct(shareFlagged)} of checked)` : ""}`],
     [`${fmt(d.n_labs_flagged)} of ${fmt(d.n_labs)}`, "labs with at least one flag"],
   ];
@@ -446,6 +472,33 @@ function curveSVG(ai, d) {
     s += `<text x="${x(kx) + 10}" y="${y(p) - 8}" font-size="11" font-weight="700" fill="var(--ink)">submitted ${L}: ${Math.round(100 * p)}%</text>`;
   }
   return s + "</svg>";
+}
+
+
+// ---------------------------------------------------------------------------
+// Which table is each lab using?
+const VERDICT_CLASS = {
+  "older table": "older", "current table": "current",
+  "fits no single table well": "bad", "many letters fit no table": "bad",
+};
+
+function renderEditions() {
+  const all = data.lab_editions;
+  const shown = all.filter((l) => !l.verdict.startsWith("too few"));
+  const few = all.length - shown.length;
+  if (!shown.length) {
+    $("#editions-table").innerHTML = `<p class="panel-sub">No lab has enough results that tell the tables apart${few ? ` (${fmt(few)} lab${few === 1 ? "" : "s"} checked)` : ""}.</p>`;
+    return;
+  }
+  const span = (l) => (!l.best.length ? "–" : l.best.length === 1 ? `${esc(l.best[0])}${l.best_from ? ` (${esc(l.best_from)})` : ""}`
+    : `${esc(l.best[0])} to ${esc(l.best.at(-1))}${l.best_from ? ` (${esc(l.best_from)} to ${esc(l.best_to)})` : ""}`);
+  $("#editions-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Lab (BioProject)</th><th>Standard</th>
+    <th class="num">Results that tell tables apart</th><th>Best-fitting editions</th><th class="num">Best fit</th><th class="num">Newest edition fits</th><th>Reading</th></tr></thead><tbody>${
+    shown.map((l) => `<tr><td>${esc(l.bioproject)}</td><td>${esc(l.standard)}</td><td class="num">${fmt(l.n_discriminating)}</td>
+      <td>${span(l)}</td><td class="num">${l.best_share == null ? "–" : pct(l.best_share)}</td>
+      <td class="num">${l.newest_share == null ? "–" : pct(l.newest_share)}</td>
+      <td><span class="verdict-tag ${VERDICT_CLASS[l.verdict] || ""}">${esc(l.verdict)}</span>${l.verdict === "many letters fit no table" ? `<br><span class="ci">${fmt(l.n_no_fit)} letters fit no edition</span>` : ""}</td></tr>`).join("")
+  }</tbody></table></div>${few ? `<p class="panel-sub" style="margin-top:8px">${fmt(few)} more lab${few === 1 ? " has" : "s have"} too few results that tell the tables apart.</p>` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -662,7 +715,7 @@ function renderAntibiogram() {
   $("#abg-table").innerHTML = `<table><thead><tr><th>Drug</th><th>Percent S (0–100%)</th><th class="num">Isolates</th><th>As submitted</th><th>MIC re-read</th><th>Flags left out</th><th class="num">Letters changed</th></tr></thead><tbody>${
     rows.map((r) => {
       const d = r.delta == null ? "" : `${r.delta > 0 ? "+" : ""}${(100 * r.delta).toFixed(0)} pts`;
-      return `<tr><td>${esc(r.drug)}, <i>${esc(r.organism)}</i><br><span class="ci">re-read under EUCAST ${esc(r.edition)}</span></td>
+      return `<tr><td>${esc(r.drug)}, <i>${esc(r.organism)}</i><br><span class="ci">re-read under ${esc(r.standard || "EUCAST")} ${esc(r.edition)}</span></td>
         <td>${abgDots(r)}</td><td class="num">${fmt(r.submitted.n)}</td><td>${pctCI(r.submitted)}</td>
         <td>${pctCI(r.rederived)} <span class="delta">${esc(d)}</span></td><td>${pctCI(r.flags_dropped)}</td>
         <td class="num">${fmt(r.changed)}</td></tr>`;
@@ -790,11 +843,21 @@ async function runHarmonize() {
 
 // ---------------------------------------------------------------------------
 // Downloads.
-const DOWNLOAD_ORDER = ["labels_checked.csv", "flags.csv", "ai_flags.csv", "report.html", "bioproject_summary.csv", "run_record.json", "records.csv", "records.import_summary.json"];
+const DOWNLOAD_ORDER = ["adjudication_report.html", "labels_checked.csv", "flags.csv", "ai_flags.csv", "report.html", "bioproject_summary.csv", "run_record.json", "records.csv", "records.import_summary.json"];
 function renderDownloads() {
   const names = DOWNLOAD_ORDER.filter((n) => data.downloads.includes(n));
   $("#downloads").innerHTML = names.map((n) => `<button type="button" class="btn" data-name="${esc(n)}">${esc(n)}</button>`).join("");
   $("#downloads").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => downloadFile(b.dataset.name)));
+}
+
+async function openReport() {
+  // Open the tab first, while the click still counts as the person's action.
+  const tab = window.open("", "_blank");
+  const res = await call({ type: "file", name: "adjudication_report.html" });
+  const url = URL.createObjectURL(new Blob([res.data], { type: "text/html" }));
+  if (tab) tab.location = url;
+  else downloadFile("adjudication_report.html");
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 async function downloadFile(name) {
@@ -965,6 +1028,10 @@ function initInputs() {
   $("#run-stress").addEventListener("click", runStress);
   $("#harm-run").addEventListener("click", runHarmonize);
   $("#choose-geno").addEventListener("click", () => $("#geno-input").click());
+  $("#choose-table").addEventListener("click", () => $("#table-input").click());
+  $("#table-input").addEventListener("change", () => { addTable($("#table-input").files[0]); $("#table-input").value = ""; });
+  $("#table-template").addEventListener("click", downloadTemplate);
+  $("#open-report").addEventListener("click", openReport);
   $("#geno-input").addEventListener("change", () => { addGenotypes($("#geno-input").files[0]); $("#geno-input").value = ""; });
   $("#detail-close").addEventListener("click", closeDetail);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#detail").hidden) closeDetail(); });

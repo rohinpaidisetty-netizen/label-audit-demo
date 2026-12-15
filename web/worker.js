@@ -37,7 +37,7 @@ self.onmessage = async (event) => {
     const py = await ready;
     const bridge = py.pyimport("bridge");
     if (type === "analyse") {
-      const { name, bytes, blankStandard, genotypes } = event.data;
+      const { name, bytes, blankStandard, genotypes, userTable, names } = event.data;
       py.runPython(
         "import os, shutil\nshutil.rmtree('/work', ignore_errors=True)\nos.makedirs('/work/out')",
       );
@@ -49,8 +49,13 @@ self.onmessage = async (event) => {
         geno = "/work/genotypes_input.txt";
         py.FS.writeFile(geno, new Uint8Array(genotypes));
       }
+      let table = null;
+      if (userTable) {
+        table = "/work/user_breakpoints.csv";
+        py.FS.writeFile(table, new Uint8Array(userTable));
+      }
       const json = bridge.analyse(input, "/app/breakpoints_eucast.csv", "/work/out", blankStandard,
-        "/app/public_model.json", geno);
+        "/app/public_model.json", geno, table, names || "{}");
       postMessage({ id, json });
     } else if (type === "explain") {
       postMessage({ id, json: bridge.explain(event.data.recordId) });

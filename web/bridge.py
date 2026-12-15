@@ -28,8 +28,9 @@ from label_audit.checks.common import (
 from label_audit.mic import MIC, bounds, snap
 from label_audit.ncbi import import_ncbi
 from label_audit.records import REQUIRED, load_records
-from label_audit.report import write_outputs
+from label_audit.report import git_commit, write_outputs
 
+import adjudication
 import genome
 import impact
 import learned
@@ -45,6 +46,13 @@ LETTER_WORDS = {"S": "susceptible", "I": "intermediate", "R": "resistant",
 # State kept between analyse() and explain().
 _state: dict = {}
 _public_cache: dict = {}
+
+
+def _commit() -> str | None:
+    try:
+        return git_commit()
+    except Exception:          # no git in the browser; the stamped file is enough
+        return None
 
 
 def _public(path: str | None) -> dict:
@@ -268,10 +276,25 @@ def _gene_reason(rec, view) -> str:
 
 def analyse(input_path: str, breakpoints_path: str, out_dir: str,
             blank_standard: str = "eucast", public_model_path: str | None = None,
-            genotypes_path: str | None = None) -> str:
-    """Run every check on one uploaded file. Returns JSON for the page."""
+            genotypes_path: str | None = None, user_breakpoints_path: str | None = None,
+            names: dict | None = None) -> str:
+    """Run every check on one uploaded file. Returns JSON for the page.
+
+    names holds the original file names for the report: input, genotypes,
+    table.
+    """
+    if isinstance(names, str):          # the page passes JSON
+        names = json.loads(names)
+    names = names or {}
     input_path, out = Path(input_path), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    base_table = Path(breakpoints_path)
+    custom = None
+    if user_breakpoints_path and Path(user_breakpoints_path).exists():
+        combined = out.parent / "breakpoints_combined.csv"
+        custom = adjudication.merge_tables(base_table, Path(user_breakpoints_path), combined)
+        custom["name"] = names.get("table", Path(user_breakpoints_path).name)
+        breakpoints_path = str(combined)
     fmt = detect_format(input_path)
     import_summary = None
     records_path = input_path
@@ -357,6 +380,7 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     for row in ai_rows:
         codes[row["record_id"]].append(learned.CODE)
     flagged_any = {f.record_id for f in result.flags}
+    lab_eds = adjudication.lab_editions(records, table)
     _state.clear()
     _state.update(records=by_id, table=table, flagged_ids=flagged_any, ai=ai,
                   public=public, codes=dict(codes), out=out, genome=gen)
@@ -388,8 +412,30 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
         "flags_truncated": len(result.flags) + len(gene_rows) + len(ai_rows) > len(flags),
         "swaps": _swaps(result.summaries),
         "time_machine": _time_machine(records, table),
-        "downloads": sorted(p.name for p in out.iterdir() if p.is_file()),
+        "lab_editions": lab_eds[:60],
+        "custom_table": custom,
     }
+    eucast_versions = [v["version"] for v in impact.eucast_versions(table)]
+    tables = [{"name": "EUCAST Clinical Breakpoint Tables (bundled)", "standards": ["EUCAST"],
+               "versions": f"{eucast_versions[0]} to {eucast_versions[-1]}" if eucast_versions else "–",
+               "sha256": adjudication.sha256(base_table)}]
+    if custom:
+        tables.append({"name": custom["name"], "standards": custom["standards"],
+                       "versions": "; ".join(f"{s}: {', '.join(v)}" for s, v in custom["versions"].items()),
+                       "sha256": custom["sha256"]})
+    report = adjudication.report_html({
+        "data": data, "tables": tables, "lab_editions": lab_eds,
+        "checks": [{"name": adjudication.CHECK_NAMES.get(c["code"], c["code"]),
+                    "records": c["records"], "rows": c["rows"]} for c in data["checks"]],
+        "commit": _commit(),
+        "input_name": names.get("input", input_path.name),
+        "input_sha": adjudication.sha256(input_path),
+        "blank_standard": blank_standard,
+        "genotypes_name": names.get("genotypes", "genotype file"),
+        "genotypes_sha": adjudication.sha256(genotypes_path) if gen else "",
+    })
+    (out / "adjudication_report.html").write_text(report, encoding="utf-8")
+    data["downloads"] = sorted(p.name for p in out.iterdir() if p.is_file())
     return json.dumps(data, default=str, allow_nan=False)
 
 

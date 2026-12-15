@@ -43,6 +43,7 @@ def build(out: Path) -> None:
         zf.write(WEB / "learned.py", "learned.py")
         zf.write(WEB / "impact.py", "impact.py")
         zf.write(WEB / "genome.py", "genome.py")
+        zf.write(WEB / "adjudication.py", "adjudication.py")
     (out / "version.json").write_text(json.dumps({"version": __version__}) + "\n")
     print(f"built {out} (label-audit {__version__})")
 
