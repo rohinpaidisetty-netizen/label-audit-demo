@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>label-audit: catch antibiotic results labeled with the wrong letter</title>
+  <meta name="description" content="Check that the S, I and R letters in antibiotic susceptibility data match their MICs, against every EUCAST breakpoint table from 2009 to 2026. Runs in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='16' r='6' fill='%23c99a2e'/%3E%3Ccircle cx='24' cy='16' r='6' fill='none' stroke='%2317201d' stroke-width='2.5'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#check">Skip to the checker</a>
+
+  <header class="top">
+    <a class="wordmark" href="#" aria-label="label-audit home">
+      <svg viewBox="0 0 44 16" aria-hidden="true" class="wells-mark">
+        <circle cx="6" cy="8" r="5" class="w-grow"/><circle cx="18" cy="8" r="5" class="w-grow"/>
+        <circle cx="30" cy="8" r="5" class="w-clear"/><circle cx="42" cy="8" r="5" class="w-clear" />
+      </svg>
+      label-audit
+    </a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/rohinpaidisetty-netizen/label-audit-demo">Code on GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <h1 id="hero-title">Catch antibiotic results labeled with the wrong letter.</h1>
+        <p class="lede">Public bacterial genome databases store each antibiotic test twice: as a number, the MIC, and as a letter, S, I or R. label-audit checks that the two agree, against every EUCAST breakpoint table from 2009 to 2026, and points to labs whose letters look reversed or out of date.</p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="run-example">Run the example</button>
+          <button type="button" class="btn" id="choose-file">Check your own file</button>
+        </div>
+        <p class="privacy">Runs entirely in your browser. Files you check never leave your computer.</p>
+      </div>
+
+      <figure class="strip" aria-labelledby="strip-caption">
+        <div class="strip-head">
+          <span class="strip-drug">Ciprofloxacin, <i>E. coli</i>, MIC 0.5 mg/L</span>
+          <div class="toggle" role="group" aria-label="EUCAST edition">
+            <button type="button" data-ed="6.0" aria-pressed="true">EUCAST 6.0, 2016</button>
+            <button type="button" data-ed="7.1" aria-pressed="false">EUCAST 7.1, 2017</button>
+          </div>
+        </div>
+        <svg id="strip-svg" viewBox="0 0 560 190" role="img" aria-labelledby="strip-desc">
+          <desc id="strip-desc">A row of ten wells with ciprofloxacin from 0.015 to 8 mg/L. Bacteria grow in the first five wells and stop at 0.5 mg/L, so the MIC is 0.5. Under EUCAST 6.0 that MIC reads as S; under EUCAST 7.1 it reads as I.</desc>
+        </svg>
+        <figcaption id="strip-caption">The isolate didn't change. The breakpoint did. A lab still using the 2016 table calls this result S; the current table calls it I.</figcaption>
+      </figure>
+    </section>
+
+    <section id="check" class="check" aria-labelledby="check-title">
+      <h2 id="check-title">Check a file</h2>
+      <div class="drop" id="drop">
+        <input type="file" id="file-input" accept=".csv,.tsv,.txt" hidden>
+        <p class="drop-main">Drop an NCBI BioSample antibiogram table (.tsv or .csv) or a label-audit records file here, or <button type="button" class="linkish" id="choose-file-2">choose a file</button>.</p>
+        <p class="drop-sub">The columns each format needs are listed in the <a href="https://github.com/rohinpaidisetty-netizen/label-audit-demo#import-ncbi-antibiograms">README</a>. No file to hand? <button type="button" class="linkish" id="run-example-2">Run the made-up example</button>.</p>
+        <label class="opt"><input type="checkbox" id="blank-eucast"> Also read results with no testing standard recorded as EUCAST</label>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Loading the checker. The first visit downloads about 10 MB.</p>
+    </section>
+
+    <section id="results" class="results" hidden aria-labelledby="results-title">
+      <h2 id="results-title">What label-audit found</h2>
+      <p id="example-note" class="note" hidden>Made-up example: every lab, isolate and result in it is invented. The drugs and EUCAST breakpoints are real.</p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Flags by kind</h3>
+          <div id="checks-chart"></div>
+        </div>
+        <div class="panel">
+          <h3>Labs with the most flagged records</h3>
+          <div id="labs-table"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="swap-panel">
+        <h3>Labs whose S and R look reversed</h3>
+        <p class="panel-sub">Each grid compares the letter a lab submitted with the letter its own MIC gives under EUCAST. A correct lab fills the diagonal. A lab with S and R reversed fills the opposite corners.</p>
+        <div id="swaps" class="swaps"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Every flag</h3>
+          <div class="filters" id="filters" role="group" aria-label="Show flags of one kind"></div>
+        </div>
+        <p class="panel-sub">Select a row to see why it was flagged.</p>
+        <div id="flags-table" class="table-wrap"></div>
+        <p id="flags-more" class="panel-sub" hidden></p>
+      </div>
+
+      <div class="panel" id="tm-panel">
+        <div class="panel-head">
+          <h3>Breakpoint time machine</h3>
+          <label class="select">Drug
+            <select id="tm-select"></select>
+          </label>
+        </div>
+        <p class="panel-sub">The same MICs from your file, read under each EUCAST edition. When a breakpoint moves, the letters move with it.</p>
+        <div id="tm-legend" class="legend"></div>
+        <div id="tm-chart"></div>
+        <p id="tm-note" class="panel-sub"></p>
+      </div>
+
+      <div class="panel downloads">
+        <h3>Download the results</h3>
+        <div id="downloads" class="download-row"></div>
+        <p class="panel-sub"><b>labels_checked.csv</b> is your file with the letter each MIC implies and its flags added, so you can drop or fix bad labels before training a model on the data.</p>
+      </div>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <dl class="check-list" id="check-list"></dl>
+      <div class="limits">
+        <h3>Limits</h3>
+        <ul>
+          <li>EUCAST breakpoints only, for <i>Escherichia coli</i> and <i>Klebsiella pneumoniae</i>, versions 1.0 (2009) to 16.1 (2026).</li>
+          <li>Results tested under CLSI are counted but not checked, because CLSI's tables can't be shared freely.</li>
+          <li>A flag means the letter and the MIC disagree. It doesn't say which one is wrong. Check with the lab before calling its data an error.</li>
+          <li>No genome data is used. Every check compares the letter with the MIC in the same record.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Breakpoint tables: EUCAST Clinical Breakpoint Tables, versions 1.0 to 16.1, <a href="https://www.eucast.org/clinical_breakpoints">eucast.org</a>.</p>
+    <p>label-audit <span id="version">0.5.0</span> by Rohin Paidisetty. <a href="https://github.com/rohinpaidisetty-netizen/label-audit-demo">Source on GitHub</a>.</p>
+  </footer>
+
+  <aside id="detail" class="detail" hidden aria-labelledby="detail-title" tabindex="-1">
+    <div class="detail-inner">
+      <button type="button" class="close" id="detail-close" aria-label="Close">×</button>
+      <h3 id="detail-title">Why this was flagged</h3>
+      <div id="detail-body"></div>
+    </div>
+  </aside>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
