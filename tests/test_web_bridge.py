@@ -1,5 +1,6 @@
 """The web page's Python glue, run here in CPython on the made-up example."""
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -42,7 +43,7 @@ def test_swap_grid_is_mirrored(example):
     (north,) = data["swaps"]
     assert north["bioproject"] == "Demo Lab North"
     assert north["drug"] == "ceftazidime"
-    assert north["cells"]["R"]["S"] == 12 and north["cells"]["S"]["R"] == 12
+    assert north["cells"]["R"]["S"] == 16 and north["cells"]["S"]["R"] == 8
     assert north["agreement"] == 0 and north["swapped_agreement"] == 1
 
 
@@ -140,3 +141,33 @@ def test_public_model_has_no_data_rows():
     for m in model["models"]:
         assert set(m) == {"standard", "organism", "drug", "not_s", "r", "n", "labs",
                           "thresholds"}
+
+
+def test_antibiogram_moves_when_letters_are_fixed(example):
+    data, _ = example
+    rows = {(r["organism"], r["drug"]): r for r in data["impact"]["antibiogram"]}
+    cef = rows[("Klebsiella pneumoniae", "ceftazidime")]
+    # Demo Lab North reversed 16 S and 8 R: re-deriving its letters raises percent S.
+    assert cef["rederived"]["s"] - cef["submitted"]["s"] == 8
+    assert cef["changed"] == 24
+    for key in ("submitted", "rederived", "flags_dropped"):
+        lo, hi = cef[key]["ci"]
+        assert lo <= cef[key]["pct"] <= hi
+
+
+def test_simulator_and_versions(example):
+    data, _ = example
+    sim = data["impact"]["simulator"]
+    assert sim and all(m["lo"] <= m["hi"] for s in sim for m in s["mics"])
+    assert [v["version"] for v in data["impact"]["versions"]][-1] == "16.1"
+
+
+def test_harmonize_relabels_from_the_mic(tmp_path):
+    bridge.analyse(str(WEB / "example_records.csv"), str(WEB / "breakpoints_eucast.csv"),
+                   str(tmp_path))
+    out = json.loads(bridge.harmonize("16.1", False))
+    rows = list(csv.DictReader((tmp_path / out["name"]).open()))
+    north = [r for r in rows if r["bioproject"] == "Demo Lab North" and r["drug"] == "ceftazidime"]
+    assert len(north) == 24 and all(r["changed"] == "yes" for r in north)
+    east = [r for r in rows if r["record_id"].startswith("DEMO-E-001")]
+    assert east[0]["harmonized_letter"] == "I"   # ciprofloxacin MIC 0.5 under 16.1

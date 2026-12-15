@@ -196,6 +196,18 @@ tbody tr.selected { background: #f7edd0; }
 #tm-chart svg, #ladder svg { width: 100%; height: auto; display: block; }
 .tm-row:hover .tm-hit { fill: rgba(23,32,29,0.04); }
 
+/* Impact */
+.sim-controls { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; margin: 4px 0 14px; }
+.slider { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.92rem; }
+.slider b { min-width: 2.6em; display: inline-block; text-align: right; }
+.slider input[type=range] { width: 180px; accent-color: var(--ink); }
+.abg-dot { vertical-align: middle; }
+.delta { font-variant-numeric: tabular-nums; font-weight: 700; }
+.harmonize { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.harmonize h4 { margin: 0 0 6px; font-size: 1rem; }
+.harmonize-row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.harmonize-row .btn { padding: 8px 16px; font-size: 0.92rem; }
+
 /* Downloads */
 .download-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .download-row .btn { padding: 8px 16px; font-size: 0.92rem; }

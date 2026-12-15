@@ -49,6 +49,8 @@ self.onmessage = async (event) => {
       postMessage({ id, json });
     } else if (type === "explain") {
       postMessage({ id, json: bridge.explain(event.data.recordId) });
+    } else if (type === "harmonize") {
+      postMessage({ id, json: bridge.harmonize(event.data.version, event.data.others) });
     } else if (type === "stress") {
       postMessage({ id, json: bridge.stress_test(event.data.rate, event.data.seed) });
     } else if (type === "file") {

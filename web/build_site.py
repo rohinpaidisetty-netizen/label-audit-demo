@@ -40,6 +40,7 @@ def build(out: Path) -> None:
             zf.write(ROOT / "src" / "label_audit" / "_commit.txt", "label_audit/_commit.txt")
         zf.write(WEB / "bridge.py", "bridge.py")
         zf.write(WEB / "learned.py", "learned.py")
+        zf.write(WEB / "impact.py", "impact.py")
     (out / "version.json").write_text(json.dumps({"version": __version__}) + "\n")
     print(f"built {out} (label-audit {__version__})")
 

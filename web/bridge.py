@@ -30,6 +30,7 @@ from label_audit.ncbi import import_ncbi
 from label_audit.records import REQUIRED, load_records
 from label_audit.report import write_outputs
 
+import impact
 import learned
 
 # Flag rows sent to the page. All of them are still in flags.csv.
@@ -301,10 +302,16 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     flags.extend(ai_rows[:room])
 
     rule_flags = {f.record_id for f in result.flags if f.level == "flag"}
+    codes = defaultdict(list)
+    for f in result.flags:
+        if f.check not in codes[f.record_id]:
+            codes[f.record_id].append(f.check)
+    for row in ai_rows:
+        codes[row["record_id"]].append(learned.CODE)
+    flagged_any = {f.record_id for f in result.flags}
     _state.clear()
-    _state.update(records=by_id, table=table,
-                  flagged_ids={f.record_id for f in result.flags}, ai=ai,
-                  public=public)
+    _state.update(records=by_id, table=table, flagged_ids=flagged_any, ai=ai,
+                  public=public, codes=dict(codes), out=out)
 
     data = {
         "input_format": fmt,
@@ -318,6 +325,12 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
                     "records": check_records[c]} for c in CHECK_CODES]
         + [{"code": learned.CODE, "rows": len(ai_rows), "records": len(ai_rows)}],
         "ai": _ai_summary(records, ai, rule_flags, table, public),
+        "impact": {
+            "antibiogram": impact.antibiogram(records, table, flagged_any),
+            "simulator": impact.simulator(records, table),
+            "versions": impact.eucast_versions(table),
+            "min_isolates": impact.MIN_ISOLATES,
+        },
         "labs": _labs(records, result.flags),
         "n_labs": len({r.bioproject for r in records}),
         "n_labs_flagged": len({f.bioproject for f in result.flags}),
@@ -514,3 +527,12 @@ def stress_test(rate: float = 0.1, seed: int = 1) -> str:
         # The lab is picked at random and not named: its real letters were fine.
         "swapped_lab": None if not big else {"drug": lab[0].drug, "n": len(lab)},
     }, allow_nan=False)
+
+
+def harmonize(version: str, other_standards: bool = False) -> str:
+    """Write harmonized_EUCAST_<version>.csv for the last file analysed."""
+    records = list(_state["records"].values())
+    name = f"harmonized_EUCAST_{version}.csv"
+    counts = impact.harmonize(records, _state["table"], version, _state["out"] / name,
+                              bool(other_standards), _state["codes"])
+    return json.dumps({"name": name, **counts})

@@ -216,7 +216,10 @@ function render() {
   renderFilters();
   renderFlags();
   renderTimeMachine();
+  renderAntibiogram();
+  renderSimulator();
   renderDownloads();
+  renderHarmonize();
   $("#stress-out").innerHTML = "";
 }
 
@@ -565,20 +568,185 @@ function drawTimeMachine(t) {
 }
 
 // ---------------------------------------------------------------------------
+// Impact: antibiogram, breakpoint simulator, harmonized labels.
+const pctCI = (x) => (x.pct == null ? "–" : `<b>${pct(x.pct)}</b> <span class="ci">${pct(x.ci[0])} to ${pct(x.ci[1])}</span>`);
+
+function abgDots(r) {
+  // One row of a dot plot: 0–100% S, each version with its 95% interval.
+  const W = 150, H = 30, pad = 6;
+  const x = (p) => pad + p * (W - 2 * pad);
+  const marks = [["submitted", "hollow"], ["rederived", "filled"], ["flags_dropped", "diamond"]];
+  let s = `<svg class="abg-dot" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  s += `<line x1="${pad}" x2="${W - pad}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)" stroke-width="1"/>`;
+  for (const t of [0, 0.5, 1]) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${H / 2 - 4}" y2="${H / 2 + 4}" stroke="var(--axis)"/>`;
+  marks.forEach(([k, kind], i) => {
+    const v = r[k];
+    if (v.pct == null) return;
+    const y = H / 2 + (i - 1) * 7;
+    s += `<line x1="${x(v.ci[0])}" x2="${x(v.ci[1])}" y1="${y}" y2="${y}" stroke="${kind === "diamond" ? "var(--agar)" : "var(--ink)"}" stroke-width="1.5" opacity=".6"/>`;
+    if (kind === "diamond") s += `<rect x="${x(v.pct) - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x(v.pct)} ${y})" fill="var(--agar)"/>`;
+    else s += `<circle cx="${x(v.pct)}" cy="${y}" r="4.5" fill="${kind === "filled" ? "var(--ink)" : "#fff"}" stroke="var(--ink)" stroke-width="2"/>`;
+  });
+  return s + "</svg>";
+}
+
+function renderAntibiogram() {
+  const rows = data.impact.antibiogram;
+  $("#abg-panel").hidden = false;
+  $("#abg-legend").innerHTML = `<span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>as submitted</span>
+    <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--ink)"/></svg>MIC re-read under newest EUCAST</span>
+    <span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="var(--agar)"/></svg>flagged results left out</span>
+    <span>lines: 95% intervals</span>`;
+  if (!rows.length) {
+    $("#abg-table").innerHTML = `<p class="panel-sub" style="padding:12px">No drug in this file has ${data.impact.min_isolates} or more isolates that the EUCAST rules can read.</p>`;
+    return;
+  }
+  $("#abg-table").innerHTML = `<table><thead><tr><th>Drug</th><th>Percent S (0–100%)</th><th class="num">Isolates</th><th>As submitted</th><th>MIC re-read</th><th>Flags left out</th><th class="num">Letters changed</th></tr></thead><tbody>${
+    rows.map((r) => {
+      const d = r.delta == null ? "" : `${r.delta > 0 ? "+" : ""}${(100 * r.delta).toFixed(0)} pts`;
+      return `<tr><td>${esc(r.drug)}, <i>${esc(r.organism)}</i><br><span class="ci">re-read under EUCAST ${esc(r.edition)}</span></td>
+        <td>${abgDots(r)}</td><td class="num">${fmt(r.submitted.n)}</td><td>${pctCI(r.submitted)}</td>
+        <td>${pctCI(r.rederived)} <span class="delta">${esc(d)}</span></td><td>${pctCI(r.flags_dropped)}</td>
+        <td class="num">${fmt(r.changed)}</td></tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+const simCat = (m, sK, rK) => (m.hi <= sK ? "S" : m.lo > rK ? "R" : m.lo > sK && m.hi <= rK ? "I" : "uncertain");
+let simPair = null;
+
+function renderSimulator() {
+  const sims = data.impact.simulator;
+  $("#sim-panel").hidden = !sims.length;
+  if (!sims.length) return;
+  const sel = $("#sim-select");
+  // Open on the drug where an older edition changes the most letters.
+  const flips = (t, e) => {
+    const n = t.editions.at(-1);
+    return t.mics.reduce((acc, m) => {
+      const a = simCat(m, log2(n.s_le), log2(n.r_gt)), b = simCat(m, log2(e.s_le), log2(e.r_gt));
+      return acc + (a !== b && a !== "uncertain" && b !== "uncertain" ? m.n : 0);
+    }, 0);
+  };
+  let best = 0, bestScore = -1;
+  sims.forEach((t, i) => {
+    const score = Math.max(0, ...t.editions.map((e) => flips(t, e)));
+    if (score > bestScore) { best = i; bestScore = score; }
+  });
+  sel.innerHTML = sims.map((t, i) => `<option value="${i}" ${i === best ? "selected" : ""}>${esc(t.drug)}, ${esc(t.organism)} (${fmt(t.n)} isolates)</option>`).join("");
+  sel.onchange = () => setSimPair(sims[+sel.value]);
+  setSimPair(sims[best]);
+}
+
+function startEdition(t) {
+  // The latest edition whose cutoffs differ from the newest, so the first view shows a change.
+  const n = t.editions.at(-1);
+  for (let i = t.editions.length - 2; i >= 0; i--) {
+    const e = t.editions[i];
+    if (e.s_le !== n.s_le || e.r_gt !== n.r_gt) return i;
+  }
+  return t.editions.length - 1;
+}
+
+function setSimPair(t) {
+  simPair = t;
+  const eds = t.editions;
+  const ed = $("#sim-edition");
+  const start = startEdition(t);
+  ed.innerHTML = eds.map((e, i) => `<option value="${i}" ${i === start ? "selected" : ""}>EUCAST ${esc(e.version)} (${year(e.valid_from)})</option>`).join("");
+  const ks = eds.flatMap((e) => [log2(e.s_le), log2(e.r_gt)]).concat(t.mics.flatMap((m) => [m.lo, m.hi]).filter((k) => Math.abs(k) < 90));
+  const lo = Math.max(-9, Math.min(...ks) - 2), hi = Math.min(9, Math.max(...ks) + 2);
+  for (const id of ["#sim-s", "#sim-r"]) { $(id).min = lo; $(id).max = hi; }
+  const fromEdition = () => {
+    const e = eds[+ed.value];
+    $("#sim-s").value = log2(e.s_le); $("#sim-r").value = log2(e.r_gt);
+    drawSim();
+  };
+  ed.onchange = fromEdition;
+  $("#sim-s").oninput = () => { if (+$("#sim-r").value < +$("#sim-s").value) $("#sim-r").value = $("#sim-s").value; drawSim(); };
+  $("#sim-r").oninput = () => { if (+$("#sim-s").value > +$("#sim-r").value) $("#sim-s").value = $("#sim-r").value; drawSim(); };
+  fromEdition();
+}
+
+function drawSim() {
+  const t = simPair;
+  const newest = t.editions.at(-1);
+  const sK = +$("#sim-s").value, rK = +$("#sim-r").value;
+  $("#sim-s-val").textContent = stepLabel(sK);
+  $("#sim-r-val").textContent = stepLabel(rK);
+  const tally = (s, r) => {
+    const out = { S: 0, I: 0, R: 0, uncertain: 0 };
+    for (const m of t.mics) out[simCat(m, s, r)] += m.n;
+    return out;
+  };
+  const base = tally(log2(newest.s_le), log2(newest.r_gt));
+  const mine = tally(sK, rK);
+  let changed = 0;
+  for (const m of t.mics) {
+    const a = simCat(m, log2(newest.s_le), log2(newest.r_gt)), b = simCat(m, sK, rK);
+    if (a !== b && a !== "uncertain" && b !== "uncertain") changed += m.n;
+  }
+  const W = 660, left = 196, right = 16, rowH = 34;
+  const scale = (W - left - right) / Math.max(1, t.n);
+  const bar = (y, c, label) => {
+    let s = `<text x="${left - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="12" fill="var(--ink)">${esc(label)}</text>`;
+    let x = left;
+    for (const [k, color] of [["S", "--s"], ["I", "--i"], ["R", "--r"], ["uncertain", "--unc"]]) {
+      const w = c[k] * scale;
+      if (w > 0) {
+        s += `<rect x="${x}" y="${y + 4}" width="${Math.max(0, w - 2)}" height="${rowH - 8}" rx="3" fill="var(${color})" data-tip="${esc(`${k === "uncertain" ? "can't tell" : k}: ${fmt(c[k])}`)}"/>`;
+        if (w > 34) s += `<text x="${x + w / 2 - 1}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="${k === "uncertain" ? "var(--ink)" : "#fff"}">${fmt(c[k])}</text>`;
+      }
+      x += w;
+    }
+    return s;
+  };
+  $("#sim-chart").innerHTML = `<svg viewBox="0 0 ${W} ${rowH * 2 + 8}" role="img" aria-label="S, I and R counts under the newest EUCAST cutoffs and under the chosen cutoffs">
+    ${bar(0, base, `EUCAST ${newest.version}: S ≤ ${newest.s_le}, R > ${newest.r_gt}`)}
+    ${bar(rowH + 6, mine, `Yours: S ≤ ${stepLabel(sK)}, R > ${stepLabel(rK)}`)}</svg>`;
+  const readable = (c) => c.S + c.I + c.R;
+  const pS = (c) => (readable(c) ? c.S / readable(c) : null);
+  const a = pS(base), b = pS(mine);
+  $("#sim-note").textContent = `${fmt(changed)} of ${fmt(t.n)} isolates change letter. Percent S goes from ${a == null ? "–" : pct(a)} to ${b == null ? "–" : pct(b)}.${mine.uncertain ? ` ${fmt(mine.uncertain)} can't be read to one letter, because the MIC was reported as ≤ or > a value that spans a cutoff.` : ""}`;
+}
+
+function renderHarmonize() {
+  const vs = data.impact.versions;
+  $("#harm-edition").innerHTML = vs.map((v, i) => `<option value="${esc(v.version)}" ${i === vs.length - 1 ? "selected" : ""}>EUCAST ${esc(v.version)} (${year(v.valid_from)})</option>`).join("");
+  $("#harm-note").textContent = "";
+}
+
+async function runHarmonize() {
+  const btn = $("#harm-run");
+  btn.disabled = true;
+  try {
+    const res = JSON.parse((await call({ type: "harmonize", version: $("#harm-edition").value, others: $("#harm-others").checked })).json);
+    await downloadFile(res.name);
+    const blank = res["left blank"] || 0;
+    $("#harm-note").textContent = `${fmt(res.relabeled || 0)} results relabeled under EUCAST ${$("#harm-edition").value}, ${fmt(res.changed || 0)} of them with a new letter.${blank ? ` ${fmt(blank)} left blank, with the reason in the note column.` : ""}`;
+  } catch (err) {
+    $("#harm-note").textContent = `Couldn't make the file: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Downloads.
 const DOWNLOAD_ORDER = ["labels_checked.csv", "flags.csv", "ai_flags.csv", "report.html", "bioproject_summary.csv", "run_record.json", "records.csv", "records.import_summary.json"];
 function renderDownloads() {
   const names = DOWNLOAD_ORDER.filter((n) => data.downloads.includes(n));
   $("#downloads").innerHTML = names.map((n) => `<button type="button" class="btn" data-name="${esc(n)}">${esc(n)}</button>`).join("");
-  $("#downloads").querySelectorAll("button").forEach((b) => b.addEventListener("click", async () => {
-    const res = await call({ type: "file", name: b.dataset.name });
-    const type = b.dataset.name.endsWith(".html") ? "text/html" : b.dataset.name.endsWith(".json") ? "application/json" : "text/csv";
-    const url = URL.createObjectURL(new Blob([res.data], { type }));
-    const a = document.createElement("a");
-    a.href = url; a.download = b.dataset.name;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  }));
+  $("#downloads").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => downloadFile(b.dataset.name)));
+}
+
+async function downloadFile(name) {
+  const res = await call({ type: "file", name });
+  const type = name.endsWith(".html") ? "text/html" : name.endsWith(".json") ? "application/json" : "text/csv";
+  const url = URL.createObjectURL(new Blob([res.data], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 // ---------------------------------------------------------------------------
@@ -737,6 +905,7 @@ function initInputs() {
   $("#fetch-ncbi").addEventListener("click", fetchNCBI);
   $("#fill-sample").addEventListener("click", () => { $("#accessions").value = SAMPLE_ACCESSIONS; $("#accessions").focus(); });
   $("#run-stress").addEventListener("click", runStress);
+  $("#harm-run").addEventListener("click", runHarmonize);
   $("#detail-close").addEventListener("click", closeDetail);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#detail").hidden) closeDetail(); });
   fetch("version.json").then((r) => (r.ok ? r.json() : null)).then((v) => { if (v) $("#version").textContent = v.version; }).catch(() => {});

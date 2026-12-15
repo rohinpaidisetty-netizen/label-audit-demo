@@ -127,6 +127,36 @@
         <p id="tm-note" class="panel-sub"></p>
       </div>
 
+      <div class="panel" id="abg-panel">
+        <h3>What the errors change: the antibiogram</h3>
+        <p class="panel-sub">Percent susceptible for each drug is the table clinicians use to choose an antibiotic before results come back. Here it is three ways on the same isolates: as the labs submitted it, with every MIC read under the newest EUCAST table, and with flagged results left out. One result per isolate and drug, and only drugs with at least 30 isolates, as CLSI M39 recommends. This is a dataset antibiogram, not a hospital one: there are no patient IDs to keep one isolate per patient.</p>
+        <div class="legend" id="abg-legend"></div>
+        <div id="abg-table" class="table-wrap"></div>
+      </div>
+
+      <div class="panel" id="sim-panel">
+        <div class="panel-head">
+          <h3>Breakpoint simulator</h3>
+          <label class="select">Drug
+            <select id="sim-select"></select>
+          </label>
+        </div>
+        <p class="panel-sub">Move the cutoffs, or start from any EUCAST edition, and see how many results in your file would change letter and how percent S moves. It is the question a lab asks before switching to a new breakpoint table.</p>
+        <div class="sim-controls">
+          <label class="select">Start from
+            <select id="sim-edition"></select>
+          </label>
+          <label class="slider">S ≤ <b id="sim-s-val"></b> mg/L
+            <input type="range" id="sim-s" step="1">
+          </label>
+          <label class="slider">R &gt; <b id="sim-r-val"></b> mg/L
+            <input type="range" id="sim-r" step="1">
+          </label>
+        </div>
+        <div id="sim-chart"></div>
+        <p id="sim-note" class="panel-sub"></p>
+      </div>
+
       <div class="panel" id="stress-panel">
         <div class="panel-head">
           <h3>Self-test</h3>
@@ -149,6 +179,16 @@
         <h3>Download the results</h3>
         <div id="downloads" class="download-row"></div>
         <p class="panel-sub"><b>labels_checked.csv</b> is your file with the letter each MIC implies and its flags added, so you can drop or fix bad labels before training a model on the data.</p>
+        <div class="harmonize">
+          <h4>Harmonized training labels</h4>
+          <p class="panel-sub">Relabels every result from its MIC under one EUCAST edition, so a model trains on letters that all follow the same table. Flags are kept in a column. Results tested under other standards are left blank unless you tick the box, because their labs used a different table.</p>
+          <div class="harmonize-row">
+            <label class="select">Edition <select id="harm-edition"></select></label>
+            <label class="opt"><input type="checkbox" id="harm-others"> Also relabel results tested under other standards</label>
+            <button type="button" class="btn" id="harm-run">Download harmonized labels</button>
+          </div>
+          <p id="harm-note" class="panel-sub"></p>
+        </div>
       </div>
     </section>
 

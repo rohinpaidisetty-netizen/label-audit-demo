@@ -66,10 +66,10 @@ def main() -> None:
         })
 
     # Demo Lab North: S and R reversed for ceftazidime; meropenem is fine.
+    # 16 susceptible and 8 resistant MICs: like most labs, more S than R.
     north_mics = ["0.25", "0.5", "1", "<=0.25", "0.5", "1", "0.25", "0.5",
-                  "1", "<=0.25", "0.5", "1",
-                  "16", "32", ">32", "16", "32", "64", "16", ">32", "32",
-                  "16", "64", "32"]
+                  "1", "<=0.25", "0.5", "1", "0.25", "0.5", "<=0.25", "1",
+                  "16", "32", ">32", "16", "32", "64", "16", ">32"]
     for i, mic in enumerate(north_mics, start=1):
         biosample = f"DEMO-N-{i:03d}"
         right = correct(KPN, "ceftazidime", mic)
