@@ -1,5 +1,7 @@
 # label-audit
 
+This is a public copy of label-audit v0.5.0, made for the Arbiter Hacks V1 hackathon. The tool is developed in a private repository that I started in November 2026. Everything added during the hackathon comes after the "Import label-audit v0.5.0" commit.
+
 label-audit checks antimicrobial susceptibility labels in public bacterial genome datasets such as NCBI Pathogen Detection, and in hospital microbiology data such as the MIMIC-IV hosp module. For each isolate and drug it compares the reported S/I/R letter with the recorded MIC and the EUCAST breakpoint table, and flags labels that are likely wrong.
 
 ## Install
