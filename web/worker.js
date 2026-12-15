@@ -46,6 +46,8 @@ self.onmessage = async (event) => {
       postMessage({ id, json });
     } else if (type === "explain") {
       postMessage({ id, json: bridge.explain(event.data.recordId) });
+    } else if (type === "stress") {
+      postMessage({ id, json: bridge.stress_test(event.data.rate, event.data.seed) });
     } else if (type === "file") {
       const data = py.FS.readFile(`/work/out/${event.data.name}`);
       postMessage({ id, data }, [data.buffer]);

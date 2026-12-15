@@ -218,7 +218,8 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
         })
 
     _state.clear()
-    _state.update(records=by_id, table=table)
+    _state.update(records=by_id, table=table,
+                  flagged_ids={f.record_id for f in result.flags})
 
     data = {
         "input_format": fmt,
@@ -277,4 +278,135 @@ def explain(record_id: str) -> str:
         "standard": effective_standard(rec, table),
         "standard_version": rec.standard_version,
         "editions": editions,
+    }, allow_nan=False)
+
+
+# ---------------------------------------------------------------------------
+# Stress test: plant known errors in the clean part of a file and count how
+# many label-audit catches. Synthetic by design; it measures the checker,
+# not the labs.
+
+_WORD = {"S": "susceptible", "I": "intermediate", "R": "resistant"}
+_FLIP = {"S": "R", "R": "S", "I": "R"}
+PLANTED_TYPES = ("typo", "old_table", "swapped_lab")
+
+
+def _wilson(k: int, n: int, z: float = 1.96) -> list[float | None]:
+    """95% Wilson interval for k successes out of n."""
+    if n == 0:
+        return [None, None]
+    p = k / n
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return [max(0.0, mid - half), min(1.0, mid + half)]
+
+
+def _clean_base(records, table: Table, flagged_ids: set) -> list:
+    """Checkable, unflagged records whose letter already matches its MIC."""
+    base = []
+    for rec in records:
+        if rec.record_id in flagged_ids or not checkable(rec, table):
+            continue
+        row, implied = swap.implied_for(rec, table)
+        if row is None or implied not in _WORD or rec.letter != implied:
+            continue
+        base.append((rec, row, implied))
+    return base
+
+
+def _older_letter(rec, table: Table, implied: str) -> str | None:
+    """A letter an older edition gives this MIC that the newest does not."""
+    rows = table.editions(effective_standard(rec, table), rec.drug, rec.organism)
+    for row in rows[:-1]:
+        cat = interpret(rec.mic, row).category
+        if cat in _WORD and cat != implied:
+            return cat
+    return None
+
+
+def stress_test(rate: float = 0.1, seed: int = 1) -> str:
+    """Plant three kinds of error and report how many each check catches."""
+    import random
+
+    records = list(_state["records"].values())
+    table: Table = _state["table"]
+    flagged_ids = _state.get("flagged_ids", set())
+    rng = random.Random(seed)
+    base = _clean_base(records, table, flagged_ids)
+    planted: dict[str, str] = {}
+    letters: dict[str, str] = {}
+
+    # One lab and drug with at least 20 clean S/R results gets S and R reversed.
+    groups = defaultdict(list)
+    for rec, row, implied in base:
+        if implied in ("S", "R"):
+            groups[(rec.bioproject, rec.drug)].append(rec)
+    big = [g for g in groups.values() if len(g) >= swap.SWAP_MIN_N]
+    if big:
+        lab = rng.choice(big)
+        for rec in lab:
+            planted[rec.record_id] = "swapped_lab"
+            letters[rec.record_id] = _FLIP[rec.letter]
+
+    # Single records: a letter from an old table, or a typo-like wrong letter.
+    rest = [(r, row, i) for r, row, i in base if r.record_id not in planted]
+    rng.shuffle(rest)
+    n_each = max(1, int(len(rest) * rate / 2)) if rest else 0
+    for rec, row, implied in rest:
+        if sum(t == "old_table" for t in planted.values()) >= n_each:
+            break
+        old = _older_letter(rec, table, implied)
+        if old:
+            planted[rec.record_id] = "old_table"
+            letters[rec.record_id] = old
+    typos = 0
+    for rec, row, implied in rest:
+        if typos >= n_each:
+            break
+        if rec.record_id in planted:
+            continue
+        planted[rec.record_id] = "typo"
+        letters[rec.record_id] = rng.choice([c for c in "SIR" if c != implied])
+        typos += 1
+
+    base_ids = {rec.record_id for rec, _, _ in base}
+    mutated = []
+    for rec in records:
+        if rec.record_id not in base_ids:
+            continue
+        if rec.record_id in letters:
+            new = letters[rec.record_id]
+            rec = replace(rec, letter_raw=_WORD[new], letter=new, sdd=False)
+        mutated.append(rec)
+
+    result = run_all(mutated, table)
+    caught = defaultdict(set)
+    for f in result.flags:
+        caught[f.record_id].add(f.check)
+
+    rows = []
+    for kind in PLANTED_TYPES:
+        ids = [i for i, t in planted.items() if t == kind]
+        hit = [i for i in ids if caught.get(i)]
+        by_check = Counter(c for i in hit for c in caught[i])
+        rows.append({
+            "kind": kind,
+            "planted": len(ids),
+            "caught": len(hit),
+            "ci": _wilson(len(hit), len(ids)),
+            "checks": dict(by_check),
+        })
+    clean_ids = [rec.record_id for rec in mutated if rec.record_id not in planted]
+    false_flags = sum(1 for i in clean_ids if caught.get(i))
+    return json.dumps({
+        "n_base": len(base),
+        "rate": rate,
+        "seed": seed,
+        "rows": rows,
+        "n_clean": len(clean_ids),
+        "false_flags": false_flags,
+        "false_ci": _wilson(false_flags, len(clean_ids)),
+        # The lab is picked at random and not named: its real letters were fine.
+        "swapped_lab": None if not big else {"drug": lab[0].drug, "n": len(lab)},
     }, allow_nan=False)

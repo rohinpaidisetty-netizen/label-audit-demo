@@ -210,6 +210,7 @@ function render() {
   renderFlags();
   renderTimeMachine();
   renderDownloads();
+  $("#stress-out").innerHTML = "";
 }
 
 function renderStats() {
@@ -485,6 +486,125 @@ function renderDownloads() {
 }
 
 // ---------------------------------------------------------------------------
+// Fetch antibiograms live from NCBI (E-utilities allows browser requests).
+// 39 BioSamples from one public BioProject with no flags, for trying it out.
+const SAMPLE_ACCESSIONS = "SAMN46544977 SAMN46544979 SAMN46544980 SAMN46544982 SAMN46544983 SAMN46544984 SAMN46544985 SAMN46544987 SAMN46544988 SAMN46544991 SAMN46558231 SAMN46558233 SAMN46558234 SAMN46558236 SAMN46558237 SAMN46558240 SAMN46558873 SAMN46558874 SAMN46558875 SAMN46558876 SAMN46558877 SAMN46558878 SAMN46558879 SAMN46558884 SAMN46558885 SAMN46558887 SAMN46558888 SAMN46558889 SAMN46558890 SAMN46558892 SAMN46558893 SAMN46558894 SAMN46558895 SAMN46558896 SAMN46558897 SAMN46558898 SAMN46558899 SAMN46558900 SAMN46558901";
+const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+const NCBI_COLUMNS = ["BioSample", "BioProject", "Organism", "Antibiotic", "Resistance phenotype",
+  "Measurement sign", "Measurement", "Measurement units", "Laboratory typing method", "Testing standard"];
+const MAX_ACCESSIONS = 1000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function eutils(tool, params) {
+  // POST keeps long ID lists out of the URL. Spaced to stay under NCBI's 3 requests a second.
+  const res = await fetch(EUTILS + tool, { method: "POST", body: new URLSearchParams({ ...params, tool: "label_audit_demo" }) });
+  await sleep(380);
+  if (!res.ok) throw new Error(`NCBI answered ${res.status} to ${tool}`);
+  return res;
+}
+
+function speciesOf(name) {
+  // NCBI organism names can carry a strain ("Klebsiella pneumoniae MGH 59"); the table is per species.
+  for (const sp of ["Escherichia coli", "Klebsiella pneumoniae"]) if (name.startsWith(sp)) return sp;
+  return name;
+}
+
+function bioprojectOf(bs) {
+  const link = [...bs.querySelectorAll("Link")].find((k) => k.getAttribute("target") === "bioproject");
+  if (!link) return "";
+  const label = link.getAttribute("label") || "";
+  return label.startsWith("PRJ") ? label : `PRJNA${link.textContent.trim()}`;
+}
+
+async function fetchNCBI() {
+  if (busy) return;
+  const accs = [...new Set(($("#accessions").value.match(/SAM[NED][A-Z]?\d+/gi) || []).map((a) => a.toUpperCase()))];
+  if (!accs.length) return setStatus("Paste at least one BioSample accession, such as SAMN46544977.", "error");
+  if (accs.length > MAX_ACCESSIONS) return setStatus(`That is ${fmt(accs.length)} accessions. Paste ${fmt(MAX_ACCESSIONS)} or fewer.`, "error");
+  const buttons = document.querySelectorAll("#fetch-ncbi, #run-example, #run-example-2, #choose-file, #choose-file-2");
+  buttons.forEach((b) => (b.disabled = true));
+  busy = true;
+  try {
+    const ids = [];
+    for (let i = 0; i < accs.length; i += 100) {
+      setStatus(`Looking up ${fmt(accs.length)} BioSamples at NCBI…`, "busy");
+      const chunk = accs.slice(i, i + 100);
+      const res = await eutils("esearch.fcgi", { db: "biosample", term: chunk.map((a) => `${a}[Accession]`).join(" OR "), retmax: String(chunk.length), retmode: "json" });
+      ids.push(...(await res.json()).esearchresult.idlist);
+    }
+    if (!ids.length) throw new Error("NCBI found none of those accessions");
+    const lines = [NCBI_COLUMNS.join("\t")];
+    let withTable = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      setStatus(`Downloading antibiograms from NCBI (${fmt(Math.min(i + 200, ids.length))} of ${fmt(ids.length)})…`, "busy");
+      const res = await eutils("efetch.fcgi", { db: "biosample", id: ids.slice(i, i + 200).join(",") });
+      const doc = new DOMParser().parseFromString(await res.text(), "text/xml");
+      for (const bs of doc.querySelectorAll("BioSample")) {
+        const tables = [...bs.querySelectorAll("Table")].filter((t) => (t.getAttribute("class") || "").startsWith("Antibiogram"));
+        if (tables.length) withTable++;
+        const base = [bs.getAttribute("accession") || "", bioprojectOf(bs), speciesOf(bs.querySelector("Organism")?.getAttribute("taxonomy_name") || "")];
+        for (const t of tables) {
+          const head = [...t.querySelector("Header").children].map((c) => c.textContent.trim());
+          for (const row of t.querySelector("Body")?.children || []) {
+            const cells = Object.fromEntries([...row.children].map((c, k) => [head[k], c.textContent.trim()]));
+            lines.push(base.concat(NCBI_COLUMNS.slice(3).map((h) => cells[h] || "")).map((v) => v.replace(/[\t\r\n]+/g, " ")).join("\t"));
+          }
+        }
+      }
+    }
+    if (lines.length === 1) throw new Error("none of those BioSamples has an antibiogram table");
+    setStatus(`Got ${fmt(lines.length - 1)} results from ${fmt(withTable)} BioSamples. Checking…`, "busy");
+    busy = false;
+    await runFile("ncbi_biosamples.tsv", new TextEncoder().encode(lines.join("\n") + "\n").buffer, false);
+  } catch (err) {
+    busy = false;
+    setStatus(`Couldn't fetch from NCBI: ${err.message}. Try again in a minute, or download the data and drop the file above.`, "error");
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Self-test: plant known errors and count what the checks catch.
+const PLANTED = {
+  typo: { name: "Wrong letter on one result", desc: "a random other letter on a result with an exact MIC" },
+  old_table: { name: "Letter from an older table", desc: "the letter an older EUCAST edition gives that MIC" },
+  swapped_lab: { name: "One lab's S and R reversed", desc: "every S and R for one randomly chosen lab and drug with at least 20 results" },
+};
+let stressSeed = 1;
+
+async function runStress() {
+  const btn = $("#run-stress");
+  btn.disabled = true;
+  $("#stress-out").innerHTML = `<p class="status busy">Planting errors and rerunning every check…</p>`;
+  try {
+    const rate = +$("#stress-rate").value;
+    const d = JSON.parse((await call({ type: "stress", rate, seed: stressSeed++ })).json);
+    if (!d.n_base) {
+      $("#stress-out").innerHTML = `<p class="panel-sub">This file has no clean, checkable results to plant errors in.</p>`;
+      return;
+    }
+    const ci = (c) => (c[0] == null ? "" : `<span class="ci">${pct(c[0])} to ${pct(c[1])}</span>`);
+    const rows = d.rows.map((r) => {
+      const share = r.planted ? r.caught / r.planted : null;
+      const by = Object.entries(r.checks).sort((a, b) => b[1] - a[1]).map(([c]) => CHECKS[c].name).join(", ");
+      return `<tr><td class="wrap"><b>${PLANTED[r.kind].name}</b><br><span class="ci">${PLANTED[r.kind].desc}</span></td>
+        <td class="num">${fmt(r.planted)}</td><td class="num">${fmt(r.caught)}</td>
+        <td>${share == null ? "none planted" : `<b>${pct(share)}</b> ${ci(r.ci)}`}</td><td class="wrap">${esc(by)}</td></tr>`;
+    }).join("");
+    const lab = d.swapped_lab ? ` The reversed lab was picked at random (${esc(d.swapped_lab.drug)}, ${fmt(d.swapped_lab.n)} results) and isn't named, because its real letters were fine.` : " No lab and drug had 20 clean S and R results, so no lab was reversed.";
+    $("#stress-out").innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Planted error</th><th class="num">Planted</th><th class="num">Caught</th><th>Share caught (95% CI)</th><th>Caught by</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="panel-sub" style="margin-top:12px">Clean results wrongly flagged: <b>${fmt(d.false_flags)} of ${fmt(d.n_clean)}</b> ${ci(d.false_ci)}. Errors were planted among ${fmt(d.n_base)} clean results.${lab} Run it again for a new random draw.</p>`;
+  } catch (err) {
+    $("#stress-out").innerHTML = `<p class="status error">The self-test failed: ${esc(err.message)}</p>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Tooltip for chart marks.
 function initTips() {
   const tip = $("#tip");
@@ -517,6 +637,9 @@ function initInputs() {
   ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => runUpload(e.dataTransfer.files[0]));
+  $("#fetch-ncbi").addEventListener("click", fetchNCBI);
+  $("#fill-sample").addEventListener("click", () => { $("#accessions").value = SAMPLE_ACCESSIONS; $("#accessions").focus(); });
+  $("#run-stress").addEventListener("click", runStress);
   $("#detail-close").addEventListener("click", closeDetail);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#detail").hidden) closeDetail(); });
   fetch("version.json").then((r) => (r.ok ? r.json() : null)).then((v) => { if (v) $("#version").textContent = v.version; }).catch(() => {});

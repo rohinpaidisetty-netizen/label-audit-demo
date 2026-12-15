@@ -63,6 +63,14 @@
         <p class="drop-sub">The columns each format needs are listed in the <a href="https://github.com/rohinpaidisetty-netizen/label-audit-demo#import-ncbi-antibiograms">README</a>. No file to hand? <button type="button" class="linkish" id="run-example-2">Run the made-up example</button>.</p>
         <label class="opt"><input type="checkbox" id="blank-eucast"> Also read results with no testing standard recorded as EUCAST</label>
       </div>
+      <div class="fetch">
+        <label for="accessions" class="fetch-label">Or fetch results live from NCBI by BioSample accession</label>
+        <div class="fetch-row">
+          <textarea id="accessions" rows="2" placeholder="SAMN46544977, SAMN46544979, …" spellcheck="false"></textarea>
+          <button type="button" class="btn" id="fetch-ncbi">Fetch from NCBI</button>
+        </div>
+        <p class="drop-sub">Up to 1,000 accessions, separated by spaces, commas or new lines. Your browser asks NCBI directly. <button type="button" class="linkish" id="fill-sample">Fill in 39 public samples</button> from one BioProject to try it.</p>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite">Loading the checker. The first visit downloads about 10 MB.</p>
     </section>
 
@@ -110,6 +118,24 @@
         <div id="tm-legend" class="legend"></div>
         <div id="tm-chart"></div>
         <p id="tm-note" class="panel-sub"></p>
+      </div>
+
+      <div class="panel" id="stress-panel">
+        <div class="panel-head">
+          <h3>Self-test</h3>
+          <div class="stress-controls">
+            <label class="select">Errors to plant
+              <select id="stress-rate">
+                <option value="0.05">5% of results</option>
+                <option value="0.1" selected>10% of results</option>
+                <option value="0.2">20% of results</option>
+              </select>
+            </label>
+            <button type="button" class="btn" id="run-stress">Run the self-test</button>
+          </div>
+        </div>
+        <p class="panel-sub">Takes the results in this file whose letters already match their MICs, plants three kinds of error, and runs every check again. It shows the checks catch what they are designed to catch and leave clean results alone. It does not measure how many real errors a file has.</p>
+        <div id="stress-out"></div>
       </div>
 
       <div class="panel downloads">

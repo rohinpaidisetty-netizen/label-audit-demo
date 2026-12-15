@@ -12,7 +12,9 @@ The page runs this Python package inside the browser with [Pyodide](https://pyod
 - a "why was this flagged?" panel that draws the MIC against every EUCAST edition's S/I/R cutoffs;
 - a grid for each lab whose S and R look reversed;
 - a breakpoint time machine: the same MICs read under each EUCAST edition from 1.0 (2009) to 16.1 (2026);
-- `labels_checked.csv`, the input with the letter each MIC implies and its flags added.
+- `labels_checked.csv`, the input with the letter each MIC implies and its flags added;
+- live fetching from NCBI: paste BioSample accessions and the browser downloads their antibiograms from NCBI E-utilities and checks them;
+- a self-test that plants three kinds of error (a wrong letter, a letter from an older table, one lab's S and R reversed) in the file's clean results and reports how many each check catches, with 95% Wilson intervals, and how many clean results get flagged.
 
 The page's code is in `web/`. `web/bridge.py` connects the page to the package without changing any check, and `tests/test_web_bridge.py` tests it. The EUCAST table is `web/breakpoints_eucast.csv` (EUCAST Clinical Breakpoint Tables v1.0 to v16.1, *E. coli* and *K. pneumoniae*, each row citing its source sheet). To run the page locally:
 

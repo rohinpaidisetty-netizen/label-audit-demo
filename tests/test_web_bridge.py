@@ -87,3 +87,18 @@ def test_ncbi_export_is_imported(tmp_path):
     assert data["input_format"] == "ncbi"
     assert data["import_summary"]["rows_read"] > 0
     assert "records.csv" in data["downloads"]
+
+
+def test_stress_test_catches_planted_errors(tmp_path):
+    # analyse() sets the state stress_test() works on, so run it here.
+    bridge.analyse(str(WEB / "example_records.csv"), str(WEB / "breakpoints_eucast.csv"),
+                   str(tmp_path))
+    data = json.loads(bridge.stress_test(0.2, 1))
+    rows = {r["kind"]: r for r in data["rows"]}
+    assert rows["swapped_lab"]["planted"] >= 20
+    assert rows["swapped_lab"]["caught"] == rows["swapped_lab"]["planted"]
+    assert "C4_SWAP" in rows["swapped_lab"]["checks"]
+    assert data["false_flags"] == 0
+    # The randomly reversed lab is never named.
+    assert "bioproject" not in data["swapped_lab"]
+    assert "Demo Lab" not in json.dumps(data)
