@@ -30,6 +30,8 @@ from label_audit.ncbi import import_ncbi
 from label_audit.records import REQUIRED, load_records
 from label_audit.report import write_outputs
 
+import learned
+
 # Flag rows sent to the page. All of them are still in flags.csv.
 MAX_FLAG_ROWS = 3000
 MAX_LABS = 40
@@ -40,6 +42,17 @@ LETTER_WORDS = {"S": "susceptible", "I": "intermediate", "R": "resistant",
 
 # State kept between analyse() and explain().
 _state: dict = {}
+_public_cache: dict = {}
+
+
+def _public(path: str | None) -> dict:
+    """The public model, loaded once."""
+    if not path or not Path(path).exists():
+        return {}
+    if path not in _public_cache:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        _public_cache[path] = {"models": learned.load_public(data), "source": data.get("source", {})}
+    return _public_cache[path]
 
 
 def detect_format(path: str | Path) -> str:
@@ -154,17 +167,21 @@ def _time_machine(records, table: Table) -> list[dict]:
     return out
 
 
-def _write_labels(path: Path, records, flags, table: Table) -> None:
-    """Each record with the letter its MIC implies and its flag codes."""
+def _write_labels(path: Path, records, flags, table: Table, ai_scores: dict) -> None:
+    """Each record with the letter its MIC implies, the AI's view and its flags."""
     codes = defaultdict(list)
     for f in flags:
         if f.check not in codes[f.record_id]:
             codes[f.record_id].append(f.check)
+    for rid, sc in ai_scores.items():
+        if sc["flag"]:
+            codes[rid].append(learned.CODE)
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["record_id", "biosample", "bioproject", "organism", "drug",
                          "submitted_letter", "mic", "standard_recorded",
-                         "edition_used", "implied_letter", "status", "flags"])
+                         "edition_used", "implied_letter", "status", "ai_letter",
+                         "ai_p_submitted", "flags"])
         for rec in records:
             edition, implied = "", ""
             if checkable(rec, table):
@@ -172,14 +189,56 @@ def _write_labels(path: Path, records, flags, table: Table) -> None:
                 if row is not None:
                     edition = f"{row.standard} {row.version}"
                     implied = letter or "uncertain"
+            sc = ai_scores.get(rec.record_id)
             writer.writerow([rec.record_id, rec.biosample, rec.bioproject,
                              rec.organism, rec.drug, rec.letter_raw, rec.mic_raw,
                              rec.standard, edition, implied, status(rec, table),
+                             sc["ai_letter"] if sc else "",
+                             f"{sc['p_given']:.4f}" if sc else "",
                              ";".join(codes[rec.record_id])])
 
 
+def _ai_reason(rec, sc, res) -> str:
+    cv = learned.scorer(res, rec)
+    who = (f"a model trained on public NCBI results from {cv['trained_labs']} labs"
+           if cv and cv["source"] == "public" else
+           f"a model trained on {cv['trained_on']:,} results from {cv['trained_labs']} other labs"
+           if cv else "the model")
+    return (f"For MIC {rec.mic_raw!r}, {who} gives {rec.letter_raw!r} a "
+            f"{100 * sc['p_given']:.0f}% chance and expects {sc['ai_letter']}")
+
+
+def _ai_summary(records, res, rule_flags, table: Table, public: dict) -> dict:
+    scores = res["scores"]
+    by_std = Counter()
+    for g in res["groups"].values():
+        for r in g.records:
+            if r.record_id in scores:
+                by_std[g.standard] += 1
+    both = rules_only = ai_only = neither = 0
+    for r in records:
+        if r.record_id not in scores or not checkable(r, table):
+            continue
+        a, b = scores[r.record_id]["flag"], r.record_id in rule_flags
+        both += a and b
+        rules_only += b and not a
+        ai_only += a and not b
+        neither += not a and not b
+    src = public.get("source", {}) if public else {}
+    return {
+        "n_scored": len(scores),
+        "n_flagged": sum(1 for s in scores.values() if s["flag"]),
+        "scored_by_standard": dict(by_std),
+        "agreement": {"both": both, "rules_only": rules_only, "ai_only": ai_only,
+                      "neither": neither},
+        "groups": learned.group_rows(res, table)[:60],
+        "public": {"labs": src.get("labs"), "records": src.get("records"),
+                   "models": len(public.get("models", {})) if public else 0},
+    }
+
+
 def analyse(input_path: str, breakpoints_path: str, out_dir: str,
-            blank_standard: str = "eucast") -> str:
+            blank_standard: str = "eucast", public_model_path: str | None = None) -> str:
     """Run every check on one uploaded file. Returns JSON for the page."""
     input_path, out = Path(input_path), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -194,7 +253,9 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     records = load_records(records_path)
     result = run_all(records, table)
     write_outputs(out, result, records_path, Path(breakpoints_path), table)
-    _write_labels(out / "labels_checked.csv", records, result.flags, table)
+    public = _public(public_model_path)
+    ai = learned.audit(records, public=public.get("models"))
+    _write_labels(out / "labels_checked.csv", records, result.flags, table, ai["scores"])
 
     by_id = {r.record_id: r for r in records}
     check_rows = Counter(f.check for f in result.flags)
@@ -217,9 +278,33 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
             "reason": f.reason,
         })
 
+    # The learned check's flags, after the rule flags, in the same shape.
+    ai_rows = []
+    for rec in records:
+        sc = ai["scores"].get(rec.record_id)
+        if sc and sc["flag"]:
+            ai_rows.append({
+                "record_id": rec.record_id, "biosample": rec.biosample,
+                "organism": rec.organism, "bioproject": rec.bioproject,
+                "drug": rec.drug, "check": learned.CODE, "level": "ai",
+                "submitted": rec.letter_raw, "mic": rec.mic_raw,
+                "implied": sc["ai_letter"], "reason": _ai_reason(rec, sc, ai),
+            })
+    with (out / "ai_flags.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(["record_id", "bioproject", "drug", "submitted_letter", "mic",
+                         "ai_letter", "reason"])
+        for row in ai_rows:
+            writer.writerow([row["record_id"], row["bioproject"], row["drug"],
+                             row["submitted"], row["mic"], row["implied"], row["reason"]])
+    room = max(0, MAX_FLAG_ROWS - len(flags))
+    flags.extend(ai_rows[:room])
+
+    rule_flags = {f.record_id for f in result.flags if f.level == "flag"}
     _state.clear()
     _state.update(records=by_id, table=table,
-                  flagged_ids={f.record_id for f in result.flags})
+                  flagged_ids={f.record_id for f in result.flags}, ai=ai,
+                  public=public)
 
     data = {
         "input_format": fmt,
@@ -230,12 +315,14 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
         "n_checkable": result.status_counts.get("checkable", 0),
         "status_counts": dict(result.status_counts),
         "checks": [{"code": c, "rows": check_rows.get(c, 0),
-                    "records": check_records[c]} for c in CHECK_CODES],
+                    "records": check_records[c]} for c in CHECK_CODES]
+        + [{"code": learned.CODE, "rows": len(ai_rows), "records": len(ai_rows)}],
+        "ai": _ai_summary(records, ai, rule_flags, table, public),
         "labs": _labs(records, result.flags),
         "n_labs": len({r.bioproject for r in records}),
         "n_labs_flagged": len({f.bioproject for f in result.flags}),
         "flags": flags,
-        "flags_truncated": len(result.flags) > MAX_FLAG_ROWS,
+        "flags_truncated": len(result.flags) + len(ai_rows) > len(flags),
         "swaps": _swaps(result.summaries),
         "time_machine": _time_machine(records, table),
         "downloads": sorted(p.name for p in out.iterdir() if p.is_file()),
@@ -263,7 +350,14 @@ def explain(record_id: str) -> str:
             "named": rec.standard_version == row.version,
         })
     mic_low, mic_high = _mic_bounds(rec)
+    ai_res = _state.get("ai")
+    sc = ai_res["scores"].get(record_id) if ai_res else None
+    ai_view = None
+    if sc:
+        ai_view = {"p_given": sc["p_given"], "ai_letter": sc["ai_letter"],
+                   "flag": sc["flag"], "probs": sc["probs"], "curve": learned.curve(ai_res, rec)}
     return json.dumps({
+        "ai": ai_view,
         "record_id": rec.record_id,
         "biosample": rec.biosample,
         "bioproject": rec.bioproject,
@@ -384,21 +478,28 @@ def stress_test(rate: float = 0.1, seed: int = 1) -> str:
     caught = defaultdict(set)
     for f in result.flags:
         caught[f.record_id].add(f.check)
+    public = _state.get("public") or {}
+    ai = learned.audit(mutated, seed=seed, public=public.get("models"))
+    ai_hit = {rid for rid, sc in ai["scores"].items() if sc["flag"]}
 
     rows = []
     for kind in PLANTED_TYPES:
         ids = [i for i, t in planted.items() if t == kind]
         hit = [i for i in ids if caught.get(i)]
         by_check = Counter(c for i in hit for c in caught[i])
+        ai_n = sum(1 for i in ids if i in ai_hit)
         rows.append({
             "kind": kind,
             "planted": len(ids),
             "caught": len(hit),
             "ci": _wilson(len(hit), len(ids)),
             "checks": dict(by_check),
+            "ai_caught": ai_n,
+            "ai_ci": _wilson(ai_n, len(ids)),
         })
     clean_ids = [rec.record_id for rec in mutated if rec.record_id not in planted]
     false_flags = sum(1 for i in clean_ids if caught.get(i))
+    ai_false = sum(1 for i in clean_ids if i in ai_hit)
     return json.dumps({
         "n_base": len(base),
         "rate": rate,
@@ -407,6 +508,9 @@ def stress_test(rate: float = 0.1, seed: int = 1) -> str:
         "n_clean": len(clean_ids),
         "false_flags": false_flags,
         "false_ci": _wilson(false_flags, len(clean_ids)),
+        "ai_false_flags": ai_false,
+        "ai_false_ci": _wilson(ai_false, len(clean_ids)),
+        "ai_scored": len(ai["scores"]),
         # The lab is picked at random and not named: its real letters were fine.
         "swapped_lab": None if not big else {"drug": lab[0].drug, "n": len(lab)},
     }, allow_nan=False)

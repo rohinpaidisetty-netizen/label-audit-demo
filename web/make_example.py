@@ -10,7 +10,8 @@ catch:
   EUCAST edition but not the current one (C3).
 - Demo Lab South: a meropenem MIC of 16 called S (C1, C2), one isolate tested
   twice with different letters (C5), and a misspelled letter (C6).
-- Demo Lab West: a clean lab, every letter right.
+- Demo Lab West, Central, Coast, Hill and Lake: clean labs, every letter right.
+  They give the learned check enough labs to learn each drug from.
 
 Letters for the correct records come from label-audit itself, read against
 the newest EUCAST edition in web/breakpoints_eucast.csv.
@@ -113,6 +114,29 @@ def main() -> None:
             (ECO, "amikacin", "2"), (ECO, "amikacin", "64")]
     for i, (organism, drug, mic) in enumerate(west, start=1):
         add("Demo Lab West", f"DEMO-W-{i:03d}", organism, drug, mic)
+
+    # Four more clean labs, so the learned check has other labs to learn from.
+    kpn = {
+        "ceftazidime": ["0.25", "0.5", "0.25", "1", "0.5", "16", "32", ">32", "0.25", "2"],
+        "meropenem": ["<=0.125", "0.25", "0.5", "<=0.125", "16", "0.25", "4", "0.5", ">16", "<=0.125"],
+        "ciprofloxacin": ["0.06", "0.125", "<=0.06", "0.03", "2", ">4", "0.06", "0.5", "0.25", "4"],
+        "gentamicin": ["0.5", "1", "<=0.5", "2", "8", "16", "0.5", "1", ">16", "0.5"],
+    }
+    eco = {
+        "ciprofloxacin": ["0.015", "0.03", "0.06", "1", ">4", "0.015", "0.03", "0.25"],
+        "gentamicin": ["0.5", "1", "2", "16", "0.5", "1", ">16", "0.5"],
+        "ceftazidime": ["0.25", "0.5", "16", "0.25", ">32", "0.5", "1", "0.25"],
+    }
+    for j, lab in enumerate(["Central", "Coast", "Hill", "Lake"]):
+        code = lab[0] + lab[-1].upper()
+        for i in range(10):
+            for drug, mics in kpn.items():
+                add(f"Demo Lab {lab}", f"DEMO-{code}-K{i + 1:02d}", KPN, drug,
+                    mics[(i + 3 * j) % len(mics)])
+        for i in range(8):
+            for drug, mics in eco.items():
+                add(f"Demo Lab {lab}", f"DEMO-{code}-E{i + 1:02d}", ECO, drug,
+                    mics[(i + 2 * j) % len(mics)])
 
     path = ROOT / "web" / "example_records.csv"
     with path.open("w", newline="", encoding="utf-8") as handle:

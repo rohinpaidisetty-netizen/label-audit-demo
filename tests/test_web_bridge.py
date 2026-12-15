@@ -17,17 +17,18 @@ import bridge  # noqa: E402
 def example(tmp_path_factory):
     out = tmp_path_factory.mktemp("web_out")
     data = json.loads(bridge.analyse(str(WEB / "example_records.csv"),
-                                     str(WEB / "breakpoints_eucast.csv"), str(out)))
+                                     str(WEB / "breakpoints_eucast.csv"), str(out),
+                                     public_model_path=str(WEB / "public_model.json")))
     return data, out
 
 
 def test_example_fires_every_check(example):
     data, _ = example
     assert data["input_format"] == "records"
-    assert data["n_records"] == 83
+    assert data["n_records"] == 339
     fired = {c["code"] for c in data["checks"] if c["rows"] > 0}
     assert fired == {"C1_LETTER_MIC", "C2_NO_EDITION", "C3_OLD_EDITION",
-                     "C4_SWAP", "C5_DUPLICATE", "C6_FORMAT"}
+                     "C4_SWAP", "C5_DUPLICATE", "C6_FORMAT", "AI_UNUSUAL"}
 
 
 def test_clean_lab_has_no_flags(example):
@@ -74,10 +75,11 @@ def test_open_ended_mic_is_valid_json(example):
 
 def test_downloads_written(example):
     data, out = example
-    for name in ("flags.csv", "report.html", "labels_checked.csv", "run_record.json"):
+    for name in ("flags.csv", "report.html", "labels_checked.csv", "run_record.json",
+                 "ai_flags.csv"):
         assert name in data["downloads"] and (out / name).exists()
     header = (out / "labels_checked.csv").read_text().splitlines()[0]
-    assert header.endswith("implied_letter,status,flags")
+    assert header.endswith("implied_letter,status,ai_letter,ai_p_submitted,flags")
 
 
 def test_ncbi_export_is_imported(tmp_path):
@@ -102,3 +104,39 @@ def test_stress_test_catches_planted_errors(tmp_path):
     # The randomly reversed lab is never named.
     assert "bioproject" not in data["swapped_lab"]
     assert "Demo Lab" not in json.dumps(data)
+
+
+def test_ai_finds_the_reversed_lab_without_breakpoints(example):
+    data, _ = example
+    ai_flags = [f for f in data["flags"] if f["check"] == "AI_UNUSUAL"]
+    north = {f["record_id"] for f in ai_flags
+             if f["bioproject"] == "Demo Lab North" and f["drug"] == "ceftazidime"}
+    assert len(north) == 24
+    groups = {(g["organism"], g["drug"]): g for g in data["ai"]["groups"]}
+    assert groups[("Klebsiella pneumoniae", "ceftazidime")]["status"] == "learned"
+    # Groups with too few labs in the file fall back to the public model.
+    assert any(g["status"] == "public model" for g in data["ai"]["groups"])
+    agree = data["ai"]["agreement"]
+    assert agree["both"] >= 24
+
+
+def test_explain_includes_the_learned_curve(example):
+    data, _ = example
+    f = next(f for f in data["flags"] if f["check"] == "AI_UNUSUAL"
+             and f["bioproject"] == "Demo Lab North")
+    detail = json.loads(bridge.explain(f["record_id"]))
+    curve = detail["ai"]["curve"]
+    assert curve["source"] == "file" and curve["trained_labs"] >= 3
+    probs = [p["S"] + p["I"] + p["R"] for p in curve["points"]]
+    assert all(abs(x - 1) < 1e-9 for x in probs)
+    # P(S) falls as the MIC rises.
+    s = [p["S"] for p in curve["points"]]
+    assert s[0] > s[-1]
+
+
+def test_public_model_has_no_data_rows():
+    model = json.loads((WEB / "public_model.json").read_text())
+    assert model["models"] and model["source"]["labs"] > 100
+    for m in model["models"]:
+        assert set(m) == {"standard", "organism", "drug", "not_s", "r", "n", "labs",
+                          "thresholds"}

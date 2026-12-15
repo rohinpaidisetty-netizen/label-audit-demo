@@ -1,0 +1,1771 @@
+{
+ "models": [
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "amikacin",
+   "not_s": [
+    -10.918001925210268,
+    2.3500213919728217
+   ],
+   "r": [
+    -11.153038719200513,
+    2.067242966026541
+   ],
+   "n": 2963,
+   "labs": 30,
+   "thresholds": {
+    "S": 0.98148,
+    "I": 0.348482,
+    "R": 0.867575
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "amoxicillin-clavulanic acid",
+   "not_s": [
+    -12.29872406557762,
+    3.4471629875392527
+   ],
+   "r": [
+    -11.757874911524498,
+    2.913322127143032
+   ],
+   "n": 6848,
+   "labs": 22,
+   "thresholds": {
+    "S": 0.963043,
+    "I": 0.34219,
+    "R": 0.950824
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ampicillin",
+   "not_s": [
+    -26.3634201880498,
+    7.505316664865973
+   ],
+   "r": [
+    -26.553056878431697,
+    6.589176112803933
+   ],
+   "n": 7424,
+   "labs": 40,
+   "thresholds": {
+    "S": 0.999284,
+    "I": 0.523791,
+    "R": 0.99797
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ampicillin-sulbactam",
+   "not_s": [
+    -11.704851408310988,
+    3.4481502800407866
+   ],
+   "r": [
+    -14.552940517428445,
+    3.416240380293355
+   ],
+   "n": 559,
+   "labs": 21,
+   "thresholds": {
+    "S": 0.938492,
+    "I": 0.59818,
+    "R": 0.941379
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "aztreonam",
+   "not_s": [
+    -12.43134294128774,
+    5.431333674970134
+   ],
+   "r": [
+    -9.631265637561546,
+    3.1462906288709145
+   ],
+   "n": 2445,
+   "labs": 25,
+   "thresholds": {
+    "S": 0.992532,
+    "I": 0.527371,
+    "R": 0.977628
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "cefazolin",
+   "not_s": [
+    -8.545641923446155,
+    4.3690503203312385
+   ],
+   "r": [
+    -17.483615195448913,
+    6.509860857614307
+   ],
+   "n": 2856,
+   "labs": 23,
+   "thresholds": {
+    "S": 0.966657,
+    "I": 0.53658,
+    "R": 0.990916
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "cefepime",
+   "not_s": [
+    -5.24733825327221,
+    2.6450045264337665
+   ],
+   "r": [
+    -6.856754053175421,
+    2.190319367678303
+   ],
+   "n": 3416,
+   "labs": 30,
+   "thresholds": {
+    "S": 0.967675,
+    "I": 0.46733,
+    "R": 0.95976
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "cefotaxime",
+   "not_s": [
+    -3.1344951374696755,
+    2.641616307763609
+   ],
+   "r": [
+    -4.2337443722397525,
+    2.671459920783834
+   ],
+   "n": 324,
+   "labs": 22,
+   "thresholds": {
+    "S": 0.99704,
+    "I": 0.5,
+    "R": 0.998469
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "cefoxitin",
+   "not_s": [
+    -7.195484542381913,
+    2.0251806162520225
+   ],
+   "r": [
+    -7.03217489211004,
+    1.717588770923699
+   ],
+   "n": 4934,
+   "labs": 35,
+   "thresholds": {
+    "S": 0.927757,
+    "I": 0.250161,
+    "R": 0.819789
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ceftazidime",
+   "not_s": [
+    -4.523326184790016,
+    2.088662374330756
+   ],
+   "r": [
+    -4.74669097802286,
+    1.5291271871498182
+   ],
+   "n": 2953,
+   "labs": 29,
+   "thresholds": {
+    "S": 0.891623,
+    "I": 0.382046,
+    "R": 0.793494
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ceftazidime-avibactam",
+   "not_s": [
+    -6.345356634160341,
+    2.196563541280217
+   ],
+   "r": [
+    -6.345356634160341,
+    2.196563541280217
+   ],
+   "n": 114,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.99602,
+    "I": 0.5,
+    "R": 0.990411
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ceftiofur",
+   "not_s": [
+    -1.0738151537651057,
+    0.7211652191843353
+   ],
+   "r": [
+    -1.1853550938471307,
+    0.7278125009785036
+   ],
+   "n": 1405,
+   "labs": 7,
+   "thresholds": {
+    "S": 0.787413,
+    "I": 0.023941,
+    "R": 0.72788
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ceftolozane-tazobactam",
+   "not_s": [
+    -4.729885796518204,
+    3.351251249935606
+   ],
+   "r": [
+    -8.212803467464628,
+    2.9549307310787345
+   ],
+   "n": 119,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.968643,
+    "I": 0.5,
+    "R": 0.957355
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ceftriaxone",
+   "not_s": [
+    -5.656319390029743,
+    4.030895165083428
+   ],
+   "r": [
+    -6.963015276636087,
+    4.216888683399014
+   ],
+   "n": 7070,
+   "labs": 40,
+   "thresholds": {
+    "S": 0.997993,
+    "I": 0.104152,
+    "R": 0.996608
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "chloramphenicol",
+   "not_s": [
+    -33.314780252860295,
+    9.167871294624499
+   ],
+   "r": [
+    -35.12960422793753,
+    7.902487511617351
+   ],
+   "n": 4174,
+   "labs": 14,
+   "thresholds": {
+    "S": 0.998573,
+    "I": 0.937566,
+    "R": 0.998609
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ciprofloxacin",
+   "not_s": [
+    0.46224968856072934,
+    1.7073783902888782
+   ],
+   "r": [
+    -2.8759713669040443,
+    4.217115887222636
+   ],
+   "n": 7421,
+   "labs": 43,
+   "thresholds": {
+    "S": 0.91022,
+    "I": 0.106431,
+    "R": 0.928752
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "doripenem",
+   "not_s": [
+    -1.7011259076500302,
+    2.7594708649152544
+   ],
+   "r": [
+    -4.820520421655588,
+    2.443461039185019
+   ],
+   "n": 159,
+   "labs": 17,
+   "thresholds": {
+    "S": 0.988825,
+    "I": 0.637882,
+    "R": 0.814555
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "doxycycline",
+   "not_s": [
+    -6.471166462819644,
+    2.9395732788381306
+   ],
+   "r": [
+    -13.141471103367254,
+    3.909866067569714
+   ],
+   "n": 51,
+   "labs": 5,
+   "thresholds": {
+    "S": 0.868299,
+    "I": 0.716801,
+    "R": 0.924001
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "ertapenem",
+   "not_s": [
+    -0.17074388875691152,
+    2.4362529352949736
+   ],
+   "r": [
+    -2.056338037000197,
+    2.089696312790958
+   ],
+   "n": 3239,
+   "labs": 29,
+   "thresholds": {
+    "S": 0.981364,
+    "I": 0.329526,
+    "R": 0.911737
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "gentamicin",
+   "not_s": [
+    -4.479319558609939,
+    1.996686063271784
+   ],
+   "r": [
+    -7.41669319956711,
+    2.4280809181815197
+   ],
+   "n": 7107,
+   "labs": 42,
+   "thresholds": {
+    "S": 0.96051,
+    "I": 0.349795,
+    "R": 0.946634
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "imipenem",
+   "not_s": [
+    -0.7196730496415382,
+    1.0874491360737493
+   ],
+   "r": [
+    -1.4852106003931536,
+    0.9839763143349679
+   ],
+   "n": 2825,
+   "labs": 29,
+   "thresholds": {
+    "S": 0.930039,
+    "I": 0.205994,
+    "R": 0.790895
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "kanamycin",
+   "not_s": [
+    -43.07556675842081,
+    6.542619885089547
+   ],
+   "r": [
+    -45.55772463374694,
+    6.915989551731354
+   ],
+   "n": 1208,
+   "labs": 5,
+   "thresholds": {
+    "S": 0.999979,
+    "I": 0.5,
+    "R": 0.921674
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "levofloxacin",
+   "not_s": [
+    -2.1106864781707664,
+    3.7294672817188403
+   ],
+   "r": [
+    -5.9039928066619565,
+    4.2501390074888405
+   ],
+   "n": 3146,
+   "labs": 28,
+   "thresholds": {
+    "S": 0.901597,
+    "I": 0.10905,
+    "R": 0.993445
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "meropenem",
+   "not_s": [
+    -2.559453267819832,
+    2.3263052830677284
+   ],
+   "r": [
+    -2.775279808830843,
+    2.2743469833594747
+   ],
+   "n": 5911,
+   "labs": 36,
+   "thresholds": {
+    "S": 0.997863,
+    "I": 0.064654,
+    "R": 0.959284
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "minocycline",
+   "not_s": [
+    -9.725704344442846,
+    3.497705659203566
+   ],
+   "r": [
+    -11.105851598502356,
+    3.3414688588103543
+   ],
+   "n": 61,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.949628,
+    "I": 0.429728,
+    "R": 0.926086
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "nalidixic acid",
+   "not_s": [
+    -26.72593523325131,
+    6.305184966409307
+   ],
+   "r": [
+    -26.72593523325131,
+    6.305184966409307
+   ],
+   "n": 4146,
+   "labs": 12,
+   "thresholds": {
+    "S": 0.999089,
+    "I": 0.5,
+    "R": 0.997812
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "nitrofurantoin",
+   "not_s": [
+    -33.170858152380056,
+    5.970259862301197
+   ],
+   "r": [
+    -21.21660034902942,
+    3.0517384704892754
+   ],
+   "n": 516,
+   "labs": 12,
+   "thresholds": {
+    "S": 0.990921,
+    "I": 0.882205,
+    "R": 0.424586
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "piperacillin-tazobactam",
+   "not_s": [
+    -15.315678204693778,
+    3.3404475808580787
+   ],
+   "r": [
+    -23.947312110104573,
+    3.7333008973997646
+   ],
+   "n": 2988,
+   "labs": 24,
+   "thresholds": {
+    "S": 0.994449,
+    "I": 0.799122,
+    "R": 0.851724
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "sulfisoxazole",
+   "not_s": [
+    -32.346062732753026,
+    4.553603873754628
+   ],
+   "r": [
+    -8.615277413453585,
+    1.1318888930656235
+   ],
+   "n": 4100,
+   "labs": 9,
+   "thresholds": {
+    "S": 0.997948,
+    "I": 0.5,
+    "R": 0.827281
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "tetracycline",
+   "not_s": [
+    -6.920163428980762,
+    1.9473496064171023
+   ],
+   "r": [
+    -7.744051863254537,
+    2.0934102192018638
+   ],
+   "n": 6878,
+   "labs": 36,
+   "thresholds": {
+    "S": 0.97148,
+    "I": 0.065979,
+    "R": 0.893193
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "tobramycin",
+   "not_s": [
+    -11.001892497440297,
+    4.811473792154087
+   ],
+   "r": [
+    -16.815514740548323,
+    5.0161481264566445
+   ],
+   "n": 3204,
+   "labs": 31,
+   "thresholds": {
+    "S": 0.996601,
+    "I": 0.801721,
+    "R": 0.872835
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Escherichia coli",
+   "drug": "trimethoprim-sulfamethoxazole",
+   "not_s": [
+    -5.285233526321597,
+    3.831979723340238
+   ],
+   "r": [
+    -5.285233526321597,
+    3.831979723340238
+   ],
+   "n": 7331,
+   "labs": 38,
+   "thresholds": {
+    "S": 0.99268,
+    "I": 0.5,
+    "R": 0.971617
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "amikacin",
+   "not_s": [
+    -32.4771928675726,
+    7.185212264557236
+   ],
+   "r": [
+    -33.68610532309346,
+    6.027144880800986
+   ],
+   "n": 709,
+   "labs": 104,
+   "thresholds": {
+    "S": 0.99608,
+    "I": 0.929945,
+    "R": 0.970266
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "amoxicillin-clavulanic acid",
+   "not_s": [
+    -13.160486168202244,
+    3.6095362192359524
+   ],
+   "r": [
+    -14.012409158413039,
+    3.672806285989082
+   ],
+   "n": 443,
+   "labs": 19,
+   "thresholds": {
+    "S": 0.95726,
+    "I": 0.118577,
+    "R": 0.98422
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ampicillin",
+   "not_s": [
+    -6.632175249826905,
+    2.6620373349669313
+   ],
+   "r": [
+    -7.3645235116307814,
+    2.7219893514544227
+   ],
+   "n": 616,
+   "labs": 46,
+   "thresholds": {
+    "S": 0.817221,
+    "I": 0.5,
+    "R": 0.99899
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ampicillin-sulbactam",
+   "not_s": [
+    -11.992172179426106,
+    3.451442346622456
+   ],
+   "r": [
+    -16.91741702806394,
+    4.138760571263645
+   ],
+   "n": 320,
+   "labs": 24,
+   "thresholds": {
+    "S": 0.948321,
+    "I": 0.449411,
+    "R": 0.995153
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "aztreonam",
+   "not_s": [
+    -8.101704230868961,
+    3.0407377931497397
+   ],
+   "r": [
+    -8.891234034664308,
+    3.1233021901798455
+   ],
+   "n": 404,
+   "labs": 82,
+   "thresholds": {
+    "S": 0.986934,
+    "I": 0.5,
+    "R": 0.998862
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "cefazolin",
+   "not_s": [
+    -7.695587564877771,
+    4.326348639381424
+   ],
+   "r": [
+    -13.991426088221438,
+    5.931371419413999
+   ],
+   "n": 462,
+   "labs": 38,
+   "thresholds": {
+    "S": 0.67628,
+    "I": 0.616203,
+    "R": 0.999362
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "cefepime",
+   "not_s": [
+    -3.555011385311302,
+    2.557924229487611
+   ],
+   "r": [
+    -10.85888856595186,
+    3.1519085636726794
+   ],
+   "n": 726,
+   "labs": 84,
+   "thresholds": {
+    "S": 0.780018,
+    "I": 0.514144,
+    "R": 0.940479
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "cefotaxime",
+   "not_s": [
+    -3.6227665926471997,
+    3.338466130947695
+   ],
+   "r": [
+    -3.6227665926471997,
+    3.338466130947695
+   ],
+   "n": 422,
+   "labs": 97,
+   "thresholds": {
+    "S": 0.989895,
+    "I": 0.5,
+    "R": 0.999066
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "cefoxitin",
+   "not_s": [
+    -7.253672011026492,
+    2.0136609490104393
+   ],
+   "r": [
+    -8.480839523172454,
+    2.009210588550022
+   ],
+   "n": 859,
+   "labs": 46,
+   "thresholds": {
+    "S": 0.514075,
+    "I": 0.226698,
+    "R": 0.735365
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftazidime",
+   "not_s": [
+    -6.275763014576929,
+    2.8457385663400014
+   ],
+   "r": [
+    -8.31780397754372,
+    2.9967576560171447
+   ],
+   "n": 868,
+   "labs": 105,
+   "thresholds": {
+    "S": 0.938707,
+    "I": 0.243578,
+    "R": 0.988172
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftazidime-avibactam",
+   "not_s": [
+    -7.613287205988366,
+    2.3672685013897174
+   ],
+   "r": [
+    -7.613287205988366,
+    2.3672685013897174
+   ],
+   "n": 83,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.987737,
+    "I": 0.5,
+    "R": 0.979202
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftolozane-tazobactam",
+   "not_s": [
+    -2.7579174757889535,
+    2.177151799879004
+   ],
+   "r": [
+    -5.783817956860213,
+    2.3373494172309033
+   ],
+   "n": 81,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.964322,
+    "I": 0.5,
+    "R": 0.984969
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftriaxone",
+   "not_s": [
+    -4.02386986241763,
+    4.860187891432429
+   ],
+   "r": [
+    -5.72194730442834,
+    2.920042422065579
+   ],
+   "n": 824,
+   "labs": 33,
+   "thresholds": {
+    "S": 0.993362,
+    "I": 0.622242,
+    "R": 0.99486
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "chloramphenicol",
+   "not_s": [
+    -13.630614738181768,
+    3.407759427508363
+   ],
+   "r": [
+    -14.039514534629637,
+    3.394461522284263
+   ],
+   "n": 73,
+   "labs": 9,
+   "thresholds": {
+    "S": 0.986022,
+    "I": 0.5,
+    "R": 0.956411
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ciprofloxacin",
+   "not_s": [
+    0.29353340206324685,
+    2.4889946016792694
+   ],
+   "r": [
+    -0.9126266240916261,
+    3.2558847965649163
+   ],
+   "n": 777,
+   "labs": 105,
+   "thresholds": {
+    "S": 0.924882,
+    "I": 0.0689,
+    "R": 0.953495
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "colistin",
+   "not_s": [
+    -0.380247150937577,
+    1.8336989084734858
+   ],
+   "r": [
+    -2.7427977618483372,
+    2.2399531461565134
+   ],
+   "n": 111,
+   "labs": 62,
+   "thresholds": {
+    "S": 0.935701,
+    "I": 0.132577,
+    "R": 0.977663
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "doripenem",
+   "not_s": [
+    -2.099443638680915,
+    4.976270733529956
+   ],
+   "r": [
+    -9.198637251063799,
+    6.726221523061542
+   ],
+   "n": 388,
+   "labs": 77,
+   "thresholds": {
+    "S": 0.975142,
+    "I": 0.868874,
+    "R": 0.995647
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "doxycycline",
+   "not_s": [
+    -12.533850944804776,
+    4.965215396051414
+   ],
+   "r": [
+    -14.169163508799812,
+    3.818029087899567
+   ],
+   "n": 77,
+   "labs": 60,
+   "thresholds": {
+    "S": 0.937734,
+    "I": 0.851778,
+    "R": 0.82063
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ertapenem",
+   "not_s": [
+    2.5769170760166276,
+    5.280847288809893
+   ],
+   "r": [
+    0.9349550378987955,
+    4.083947165737105
+   ],
+   "n": 721,
+   "labs": 102,
+   "thresholds": {
+    "S": 0.963664,
+    "I": 0.211282,
+    "R": 0.994116
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "gentamicin",
+   "not_s": [
+    -14.644987905883067,
+    5.750168139586733
+   ],
+   "r": [
+    -22.245137094905715,
+    6.5899494434803865
+   ],
+   "n": 675,
+   "labs": 104,
+   "thresholds": {
+    "S": 0.995951,
+    "I": 0.796158,
+    "R": 0.988306
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "imipenem",
+   "not_s": [
+    -3.482580319340779,
+    5.149524606150486
+   ],
+   "r": [
+    -6.886384725789842,
+    5.279116264327809
+   ],
+   "n": 537,
+   "labs": 99,
+   "thresholds": {
+    "S": 0.995046,
+    "I": 0.6742,
+    "R": 0.995099
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "levofloxacin",
+   "not_s": [
+    -3.344259855953797,
+    2.4536610282551945
+   ],
+   "r": [
+    -8.912148741740593,
+    4.087618897753342
+   ],
+   "n": 722,
+   "labs": 85,
+   "thresholds": {
+    "S": 0.977146,
+    "I": 0.097926,
+    "R": 0.957096
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "meropenem",
+   "not_s": [
+    -3.5311844192393607,
+    4.258204254746979
+   ],
+   "r": [
+    -5.84685930982479,
+    4.637773785533251
+   ],
+   "n": 706,
+   "labs": 91,
+   "thresholds": {
+    "S": 0.99278,
+    "I": 0.444288,
+    "R": 0.996085
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "minocycline",
+   "not_s": [
+    -14.110398408821956,
+    5.523608724605309
+   ],
+   "r": [
+    -16.566725374992807,
+    4.486640431768463
+   ],
+   "n": 150,
+   "labs": 66,
+   "thresholds": {
+    "S": 0.957384,
+    "I": 0.878493,
+    "R": 0.875108
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "nitrofurantoin",
+   "not_s": [
+    -25.26007331672237,
+    4.705038010105677
+   ],
+   "r": [
+    -21.60682934274017,
+    3.4565096255401038
+   ],
+   "n": 178,
+   "labs": 23,
+   "thresholds": {
+    "S": 0.938131,
+    "I": 0.655489,
+    "R": 0.938838
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "polymyxin b",
+   "not_s": [
+    -2.8912390353655635,
+    1.7353162358764167
+   ],
+   "r": [
+    -3.316601185389759,
+    1.6751527247047595
+   ],
+   "n": 346,
+   "labs": 59,
+   "thresholds": {
+    "S": 0.269038,
+    "I": 0.5,
+    "R": 0.316285
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "tetracycline",
+   "not_s": [
+    -16.564304396333352,
+    6.596521176078639
+   ],
+   "r": [
+    -22.752569190861635,
+    6.503783020859071
+   ],
+   "n": 531,
+   "labs": 23,
+   "thresholds": {
+    "S": 0.982062,
+    "I": 0.92413,
+    "R": 0.978648
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "tigecycline",
+   "not_s": [
+    -8.428960019104677,
+    5.251740893465797
+   ],
+   "r": [
+    -10.08354975297634,
+    3.65532497048815
+   ],
+   "n": 363,
+   "labs": 89,
+   "thresholds": {
+    "S": 0.985485,
+    "I": 0.829596,
+    "R": 0.739844
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "tobramycin",
+   "not_s": [
+    -12.192949632603765,
+    5.14036580737685
+   ],
+   "r": [
+    -21.847363450221927,
+    6.607390054656872
+   ],
+   "n": 724,
+   "labs": 84,
+   "thresholds": {
+    "S": 0.992476,
+    "I": 0.814134,
+    "R": 0.981828
+   }
+  },
+  {
+   "standard": "CLSI",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "trimethoprim-sulfamethoxazole",
+   "not_s": [
+    -6.0075269311016415,
+    4.5026229578861505
+   ],
+   "r": [
+    -6.0075269311016415,
+    4.5026229578861505
+   ],
+   "n": 741,
+   "labs": 87,
+   "thresholds": {
+    "S": 0.944756,
+    "I": 0.5,
+    "R": 0.993933
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "amikacin",
+   "not_s": [
+    -3.439572852278255,
+    1.031635989875826
+   ],
+   "r": [
+    -3.1687368916310876,
+    0.6880391728349634
+   ],
+   "n": 665,
+   "labs": 10,
+   "thresholds": {
+    "S": 0.789113,
+    "I": 0.5,
+    "R": 0.24181
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "ampicillin",
+   "not_s": [
+    -0.239037505526786,
+    0.30931457975983073
+   ],
+   "r": [
+    -0.239037505526786,
+    0.30931457975983073
+   ],
+   "n": 632,
+   "labs": 6,
+   "thresholds": {
+    "S": 0.239794,
+    "I": 0.5,
+    "R": 0.818133
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "aztreonam",
+   "not_s": [
+    -1.2273946831750382,
+    0.42805991010726635
+   ],
+   "r": [
+    -1.4413752849597887,
+    0.4582563448355614
+   ],
+   "n": 68,
+   "labs": 6,
+   "thresholds": {
+    "S": 0.263017,
+    "I": 0.037344,
+    "R": 0.510487
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "cefepime",
+   "not_s": [
+    -0.9476507401362555,
+    0.4601174766258078
+   ],
+   "r": [
+    -1.0420265765432195,
+    0.4722278450567186
+   ],
+   "n": 492,
+   "labs": 7,
+   "thresholds": {
+    "S": 0.49201,
+    "I": 0.018736,
+    "R": 0.567637
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "cefotaxime",
+   "not_s": [
+    -3.919424056962419,
+    5.392097463268264
+   ],
+   "r": [
+    -4.501720455544464,
+    4.130140104094114
+   ],
+   "n": 670,
+   "labs": 8,
+   "thresholds": {
+    "S": 0.997584,
+    "I": 0.405304,
+    "R": 0.960499
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "ceftazidime",
+   "not_s": [
+    -0.7256497120590232,
+    0.5046072981993569
+   ],
+   "r": [
+    -1.1054563707491618,
+    0.5132548670190297
+   ],
+   "n": 811,
+   "labs": 10,
+   "thresholds": {
+    "S": 0.589744,
+    "I": 0.086316,
+    "R": 0.540919
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "chloramphenicol",
+   "not_s": [
+    -17.71963035034282,
+    3.874134079161148
+   ],
+   "r": [
+    -17.71963035034282,
+    3.874134079161148
+   ],
+   "n": 495,
+   "labs": 5,
+   "thresholds": {
+    "S": 0.991135,
+    "I": 0.5,
+    "R": 0.9916
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "ciprofloxacin",
+   "not_s": [
+    -0.21993752424773777,
+    0.4592711958442369
+   ],
+   "r": [
+    -0.3377070485184089,
+    0.47551356781053733
+   ],
+   "n": 649,
+   "labs": 10,
+   "thresholds": {
+    "S": 0.72297,
+    "I": 0.029233,
+    "R": 0.368952
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "colistin",
+   "not_s": [
+    -4.74775160030714,
+    4.249774011043769
+   ],
+   "r": [
+    -4.74775160030714,
+    4.249774011043769
+   ],
+   "n": 511,
+   "labs": 10,
+   "thresholds": {
+    "S": 0.989441,
+    "I": 0.5,
+    "R": 0.99335
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "ertapenem",
+   "not_s": [
+    0.48666814858774,
+    0.48093717850402223
+   ],
+   "r": [
+    0.47830949122075783,
+    0.47989333924985605
+   ],
+   "n": 487,
+   "labs": 8,
+   "thresholds": {
+    "S": 0.860717,
+    "I": 0.5,
+    "R": 0.230957
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "gentamicin",
+   "not_s": [
+    -2.278163364241246,
+    0.6613197356459531
+   ],
+   "r": [
+    -2.278163364241246,
+    0.6613197356459531
+   ],
+   "n": 669,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.850474,
+    "I": 0.5,
+    "R": 0.443147
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "imipenem",
+   "not_s": [
+    -0.40874597195751744,
+    0.4519570320576936
+   ],
+   "r": [
+    -0.6376101124094298,
+    0.4101613122014071
+   ],
+   "n": 493,
+   "labs": 8,
+   "thresholds": {
+    "S": 0.792603,
+    "I": 0.076407,
+    "R": 0.19434
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "meropenem",
+   "not_s": [
+    -0.6608081722382269,
+    0.526903055292301
+   ],
+   "r": [
+    -0.7929873319794318,
+    0.5064894398359212
+   ],
+   "n": 678,
+   "labs": 12,
+   "thresholds": {
+    "S": 0.93775,
+    "I": 0.041299,
+    "R": 0.230991
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Escherichia coli",
+   "drug": "tigecycline",
+   "not_s": [
+    -1.276241095437553,
+    3.050653916993417
+   ],
+   "r": [
+    -1.297707650727969,
+    3.306330553352779
+   ],
+   "n": 507,
+   "labs": 7,
+   "thresholds": {
+    "S": 0.996794,
+    "I": 0.5,
+    "R": 0.414228
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "amikacin",
+   "not_s": [
+    -3.698049207827047,
+    1.0177195988509944
+   ],
+   "r": [
+    -3.783366010689871,
+    0.99719607851374
+   ],
+   "n": 389,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.485229,
+    "I": 0.040968,
+    "R": 0.365655
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "amoxicillin-clavulanic acid",
+   "not_s": [
+    -2.283420113322396,
+    0.5521557867992613
+   ],
+   "r": [
+    -2.283420113322396,
+    0.5521557867992613
+   ],
+   "n": 558,
+   "labs": 12,
+   "thresholds": {
+    "S": 0.554938,
+    "I": 0.5,
+    "R": 0.422492
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "cefepime",
+   "not_s": [
+    -0.5545293962156291,
+    0.3773944987459075
+   ],
+   "r": [
+    -1.9017302634773248,
+    0.5952063426355012
+   ],
+   "n": 285,
+   "labs": 7,
+   "thresholds": {
+    "S": 0.159628,
+    "I": 0.240747,
+    "R": 0.535425
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftazidime",
+   "not_s": [
+    -2.39917419962536,
+    0.8151084334547467
+   ],
+   "r": [
+    -2.864735316514497,
+    0.8904045587491329
+   ],
+   "n": 560,
+   "labs": 18,
+   "thresholds": {
+    "S": 0.498792,
+    "I": 0.050531,
+    "R": 0.648971
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ceftriaxone",
+   "not_s": [
+    -1.7697822306255802,
+    0.5122445815242445
+   ],
+   "r": [
+    -2.048460332340454,
+    0.5459375399548321
+   ],
+   "n": 540,
+   "labs": 14,
+   "thresholds": {
+    "S": 0.506275,
+    "I": 0.5,
+    "R": 0.48321
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "ciprofloxacin",
+   "not_s": [
+    -0.5239393948151667,
+    0.7629055587933692
+   ],
+   "r": [
+    -0.8452673856925877,
+    0.8610608268297834
+   ],
+   "n": 297,
+   "labs": 9,
+   "thresholds": {
+    "S": 0.210688,
+    "I": 0.06625,
+    "R": 0.587694
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "colistin",
+   "not_s": [
+    -7.630692091609388,
+    4.667882664969614
+   ],
+   "r": [
+    -7.630692091609388,
+    4.667882664969614
+   ],
+   "n": 136,
+   "labs": 9,
+   "thresholds": {
+    "S": 0.992977,
+    "I": 0.5,
+    "R": 0.996458
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "gentamicin",
+   "not_s": [
+    -1.76366215258346,
+    0.6279597374177796
+   ],
+   "r": [
+    -1.7941617692202514,
+    0.628180954439726
+   ],
+   "n": 405,
+   "labs": 11,
+   "thresholds": {
+    "S": 0.355575,
+    "I": 0.007023,
+    "R": 0.452757
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "imipenem",
+   "not_s": [
+    0.1859356772677437,
+    0.32835603752424053
+   ],
+   "r": [
+    -0.462592510925743,
+    0.3734209682636764
+   ],
+   "n": 388,
+   "labs": 7,
+   "thresholds": {
+    "S": 0.198187,
+    "I": 0.115736,
+    "R": 0.508415
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "meropenem",
+   "not_s": [
+    -0.9851694456696329,
+    0.6949426199427943
+   ],
+   "r": [
+    -1.2935568064906888,
+    0.7129974572651212
+   ],
+   "n": 431,
+   "labs": 13,
+   "thresholds": {
+    "S": 0.22285,
+    "I": 0.057056,
+    "R": 0.58061
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "piperacillin-tazobactam",
+   "not_s": [
+    -3.5334946793540793,
+    0.8272206539419181
+   ],
+   "r": [
+    -3.5687105097371243,
+    0.8281168671460588
+   ],
+   "n": 576,
+   "labs": 15,
+   "thresholds": {
+    "S": 0.468988,
+    "I": 0.007794,
+    "R": 0.531837
+   }
+  },
+  {
+   "standard": "EUCAST",
+   "organism": "Klebsiella pneumoniae",
+   "drug": "tigecycline",
+   "not_s": [
+    0.18056928797455327,
+    0.8499332935514595
+   ],
+   "r": [
+    -5.5731225264944975,
+    3.8871843038853977
+   ],
+   "n": 73,
+   "labs": 6,
+   "thresholds": {
+    "S": 0.656769,
+    "I": 0.359165,
+    "R": 0.5
+   }
+  }
+ ],
+ "source": {
+  "description": "label-audit records from public NCBI BioSample antibiograms, Escherichia coli and Klebsiella pneumoniae",
+  "input_sha256": "4482425385eb947e620de3fa97c548eb8677b85e36dd11ff8f2febc860e5918a",
+  "records": 198820,
+  "labs": 304,
+  "method": "per standard, organism and drug: lab-balanced logistic regressions on log2 MIC for P(not S) and P(R), ridge on the slope; groups need 30+ results from 5+ labs"
+ }
+}
