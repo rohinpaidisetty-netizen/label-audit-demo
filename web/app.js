@@ -1034,6 +1034,16 @@ function initInputs() {
   $("#open-report").addEventListener("click", openReport);
   $("#geno-input").addEventListener("change", () => { addGenotypes($("#geno-input").files[0]); $("#geno-input").value = ""; });
   $("#detail-close").addEventListener("click", closeDetail);
+  $("#copy-snippet").addEventListener("click", async () => {
+    const btn = $("#copy-snippet");
+    try {
+      await navigator.clipboard.writeText($("#ci-snippet").textContent);
+      btn.textContent = "Copied";
+    } catch {
+      btn.textContent = "Select the text to copy";
+    }
+    setTimeout(() => { btn.textContent = "Copy the workflow"; }, 2000);
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#detail").hidden) closeDetail(); });
   fetch("version.json").then((r) => (r.ok ? r.json() : null)).then((v) => { if (v) $("#version").textContent = v.version; }).catch(() => {});
 }

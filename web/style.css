@@ -74,6 +74,7 @@ h1 {
   background: transparent; color: var(--ink);
 }
 .btn:hover { background: #fff; }
+a.btn { text-decoration: none; display: inline-block; }
 .btn.primary { background: var(--ink); color: #fff; }
 .btn.primary:hover { background: #2b3733; }
 .btn[disabled] { opacity: 0.55; cursor: progress; }
@@ -280,3 +281,49 @@ details.rules summary { cursor: pointer; font-weight: 700; font-size: 0.95rem; }
   .top nav a:first-child { display: none; }
   .drop { padding: 20px; }
 }
+
+/* Check every pull request */
+.prcheck {
+  display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: start;
+  padding: 36px 0 48px; border-top: 1px solid var(--line);
+}
+.prcheck h2 { margin-top: 0; }
+.prcheck > * { min-width: 0; }
+.snippet {
+  background: var(--ink); color: #e8ecea; border-radius: 10px; padding: 16px 18px;
+  font-size: 0.82rem; line-height: 1.5; overflow-x: auto; margin: 18px 0 14px;
+}
+.snippet code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.ci-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.badge { display: block; }
+.pr {
+  margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; box-shadow: 0 1px 0 rgba(23, 32, 29, 0.04);
+}
+.pr-top {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid var(--line); font-size: 0.95rem;
+}
+.pr-status {
+  font-weight: 800; font-size: 0.8rem; letter-spacing: 0.02em; padding: 3px 10px;
+  border-radius: 999px; color: #fff; background: var(--r); flex-shrink: 0;
+}
+.pr-status.passed { background: #1f883d; }
+.pr-lines { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
+.pr-file {
+  padding: 8px 18px; background: var(--paper); color: var(--ink-2);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+.pr-line {
+  display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding: 10px 18px 10px 0;
+  border-bottom: 1px solid var(--line); border-left: 3px solid var(--r);
+}
+.pr-line.notice { border-left-color: var(--agar); }
+.pr-line .ln {
+  text-align: right; color: var(--ink-2);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; padding-top: 2px;
+}
+.pr-line .msg { overflow-wrap: anywhere; }
+.pr figcaption { padding: 12px 18px; color: var(--ink-2); font-size: 0.85rem; }
+@media (max-width: 900px) { .prcheck { grid-template-columns: 1fr; gap: 28px; } }

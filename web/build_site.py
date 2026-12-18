@@ -7,9 +7,12 @@ them into Pyodide. GitHub Pages serves the result; to try it locally:
     python web/build_site.py && python -m http.server -d _site 8000
 """
 
+import csv
+import html
 import json
 import os
 import shutil
+import tempfile
 import time
 import sys
 import zipfile
@@ -22,7 +25,45 @@ PAGE_FILES = ("index.html", "style.css", "app.js", "worker.js",
               "public_model.json")
 
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "action"))
 from label_audit import __version__  # noqa: E402
+import run as ci  # noqa: E402
+
+# The labs in the made-up example whose results have problems. A pull request
+# that adds their results to ci-demo/ is what the page's preview shows.
+BAD_LABS = ("Demo Lab North", "Demo Lab South")
+
+
+def bad_batch(path: Path) -> None:
+    """Write the made-up example's North and South results to path."""
+    with (WEB / "example_records.csv").open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, rows[0].keys(), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(r for r in rows if r["bioproject"] in BAD_LABS)
+
+
+def ci_preview() -> str:
+    """HTML for the page: what the check says about a pull request adding the bad batch."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        shutil.copytree(ROOT / "ci-demo", root / "ci-demo")
+        bad_batch(root / "ci-demo" / "new_batch.csv")
+        out = ci.check(sorted((root / "ci-demo").glob("*.csv")), root, ci.BUNDLED_TABLE, "skip")
+    e = html.escape
+    rows, last = [], None
+    for kind, loc, title, message in ci.items(out)[:6]:
+        if loc.path != last:
+            rows.append(f'<li class="pr-file">{e(loc.path)}</li>')
+            last = loc.path
+        rows.append(f'<li class="pr-line {kind}"><span class="ln">{loc.line}</span>'
+                    f'<span class="msg"><b>{e(title)}.</b> {e(message)}</span></li>')
+    status = "Passed" if out.passed else "Failed"
+    return (f'<div class="pr-top"><span class="pr-status {status.lower()}">{status}</span>'
+            f'<span><b>label-audit</b>: {e(ci.headline(out))}</span></div>'
+            f'<ol class="pr-lines">{"".join(rows)}</ol>')
 
 
 # Files the page loads by name. Each gets ?v=<build id> so a browser that
@@ -57,6 +98,14 @@ def build(out: Path) -> None:
     out.mkdir(parents=True)
     for name in PAGE_FILES:
         shutil.copy2(WEB / name, out / name)
+    page = out / "index.html"
+    text = page.read_text(encoding="utf-8")
+    if "<!-- CI_PREVIEW -->" not in text:
+        raise SystemExit("build_site: <!-- CI_PREVIEW --> not found in index.html")
+    page.write_text(text.replace("<!-- CI_PREVIEW -->", ci_preview()), encoding="utf-8")
+    demo = ci.check(sorted((ROOT / "ci-demo").glob("*.csv")), ROOT, ci.BUNDLED_TABLE, "skip")
+    (out / "badge.svg").write_text(ci.badge_svg(demo), encoding="utf-8")
+    (out / "badge.json").write_text(ci.badge_json(demo), encoding="utf-8")
     _bust_caches(out)
     with zipfile.ZipFile(out / "label_audit.zip", "w", zipfile.ZIP_DEFLATED) as zf:
         for path in sorted((ROOT / "src" / "label_audit").rglob("*.py")):
