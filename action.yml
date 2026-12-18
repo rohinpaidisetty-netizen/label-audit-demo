@@ -1,0 +1,67 @@
+name: label-audit
+description: Check that the S, I and R letters in antibiotic susceptibility data match their MICs.
+author: Rohin Paidisetty
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  files:
+    description: Files to check, as glob patterns separated by spaces or new lines. NCBI BioSample antibiogram tables or label-audit records files.
+    required: true
+  breakpoints:
+    description: Optional extra breakpoint table in label-audit's format (for example a licensed CLSI table). It is added to the bundled EUCAST table.
+    required: false
+    default: ""
+  blank-standard:
+    description: What to do with results that name no testing standard. skip leaves them unchecked and eucast reads them as EUCAST.
+    required: false
+    default: skip
+  fail-on-problems:
+    description: Fail the check when any result has a problem.
+    required: false
+    default: "true"
+  comment:
+    description: Post the summary as a pull request comment, updated on each push. Needs pull-requests write permission.
+    required: false
+    default: "true"
+  badge:
+    description: Optional path to write a status badge (SVG), plus a shields.io endpoint file next to it (.json).
+    required: false
+    default: ""
+  github-token:
+    description: Token used for the pull request comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  problems:
+    description: Number of results with problems.
+    value: ${{ steps.check.outputs.problems }}
+  results:
+    description: Number of results read.
+    value: ${{ steps.check.outputs.results }}
+  checked:
+    description: Number of results checked against a breakpoint table.
+    value: ${{ steps.check.outputs.checked }}
+  passed:
+    description: true when no result has a problem.
+    value: ${{ steps.check.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - id: check
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_BREAKPOINTS: ${{ inputs.breakpoints }}
+        INPUT_BLANK_STANDARD: ${{ inputs.blank-standard }}
+        INPUT_FAIL_ON_PROBLEMS: ${{ inputs.fail-on-problems }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_BADGE: ${{ inputs.badge }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: python "$GITHUB_ACTION_PATH/action/run.py"
