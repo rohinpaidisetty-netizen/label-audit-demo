@@ -28,6 +28,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "action"))
 from label_audit import __version__  # noqa: E402
 import run as ci  # noqa: E402
+from label_audit.breakpoints import interpret, load_breakpoints  # noqa: E402
+from label_audit.mic import parse_mic  # noqa: E402
 
 # The labs in the made-up example whose results have problems. A pull request
 # that adds their results to ci-demo/ is what the page's preview shows.
@@ -66,6 +68,87 @@ def ci_preview() -> str:
             f'<ol class="pr-lines">{"".join(rows)}</ol>')
 
 
+# The hero: four made-up isolates on a meropenem plate. The same check that
+# runs on pull requests reads them, so the page shows what the tool says.
+PLATE_ORGANISM, PLATE_DRUG, PLATE_VERSION = "Klebsiella pneumoniae", "meropenem", "16.1"
+PLATE_CONCS = ("0.125", "0.25", "0.5", "1", "2", "4", "8", "16")
+PLATE_ROWS = (("A", "0.5", "S"), ("B", "16", "S"), ("C", "4", "I"), ("D", "0.25", "R"))
+
+
+def plate_rows() -> list[dict]:
+    """Each plate row: its MIC, the lab's letter, what the MIC reads as and whether it is flagged."""
+    rows = load_breakpoints(ci.BUNDLED_TABLE)
+    row = next(r for r in rows if (r.standard, r.version, r.organism_group, r.drug)
+               == ("EUCAST", PLATE_VERSION, PLATE_ORGANISM, PLATE_DRUG))
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        path = root / "plate.csv"
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle, lineterminator="\n")
+            writer.writerow(["record_id", "biosample", "bioproject", "organism", "drug",
+                             "letter", "mic", "standard", "standard_version"])
+            for name, mic, letter in PLATE_ROWS:
+                writer.writerow([f"PLATE-{name}", f"PLATE-{name}", "Demo plate", PLATE_ORGANISM,
+                                 PLATE_DRUG, letter, mic, "EUCAST", PLATE_VERSION])
+        out = ci.check([path], root, ci.BUNDLED_TABLE, "skip")
+    if out.errors:
+        raise SystemExit(f"build_site: plate check failed: {out.errors}")
+    flagged = {record.biosample for _, _, record in out.problems}
+    return [{"name": name, "mic": mic, "letter": letter,
+             "reads": interpret(parse_mic(mic), row).category,
+             "flagged": f"PLATE-{name}" in flagged}
+            for name, mic, letter in PLATE_ROWS]
+
+
+ICON_OK = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" '
+           'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+ICON_FLAG = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 14V2.5m0 0h7.5l-1.8 3 1.8 3H4" '
+             'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+             'stroke-linejoin="round"/></svg>')
+
+
+def plate() -> str:
+    """HTML for the hero's plate, its text alternative and its caption."""
+    rows = plate_rows()
+    concs = [float(c) for c in PLATE_CONCS]
+    head = ['<span class="pl-unit">mg/L</span>']
+    head += [f'<span class="pl-conc{" alt" if i % 2 else ""}">{c}</span>'
+             for i, c in enumerate(PLATE_CONCS)]
+    head += ['<span class="pl-h first">Lab wrote</span>', '<span class="pl-h">MIC reads</span>',
+             '<span class="pl-h"></span>']
+    body, said = [], []
+    for i, r in enumerate(rows):
+        mic = float(r["mic"])
+        wells = "".join(
+            f'<span class="well {"g" if c < mic else "c"}{" mic" if c == mic else ""}"></span>'
+            for c in concs)
+        verdict = (f'<span class="pl-v bad">{ICON_FLAG}<span>Flagged</span></span>' if r["flagged"]
+                   else f'<span class="pl-v ok">{ICON_OK}<span>Fits</span></span>')
+        body.append(
+            f'<div class="pl-row{" bad" if r["flagged"] else ""}" style="--row:{i}">'
+            f'<span class="pl-name">{r["name"]}</span>{wells}'
+            f'<span class="pl-a lab"><span class="letter {r["letter"]}">{r["letter"]}</span></span>'
+            f'<span class="pl-a reads"><span class="letter {r["reads"]}">{r["reads"]}</span></span>'
+            f'<span class="pl-a say">{verdict}</span></div>')
+        said.append(f'<li>Row {r["name"]}: MIC {r["mic"]} mg/L. The lab wrote {r["letter"]}. '
+                    f'Under EUCAST {PLATE_VERSION} the MIC reads {r["reads"]}. '
+                    f'{"Flagged" if r["flagged"] else "Fits"}.</li>')
+    bad = [r["name"] for r in rows if r["flagged"]]
+    named = " and ".join(bad)
+    if len(bad) == 1:
+        found = f"Row {named} has a letter its MIC can't give under EUCAST {PLATE_VERSION}, so label-audit flags it."
+    else:
+        found = (f"Rows {named} have letters their MICs can't give under EUCAST {PLATE_VERSION}, "
+                 "so label-audit flags them.")
+    caption = f"Growth stops at each isolate's MIC. {found}"
+    return (f'<div class="pl-top"><b>Meropenem, <i>K. pneumoniae</i></b>'
+            f'<span>EUCAST {PLATE_VERSION}</span></div>'
+            f'<div class="plate" aria-hidden="true"><span class="pl-body"></span>'
+            f'<span class="pl-reader"></span>{"".join(head)}{"".join(body)}</div>'
+            f'<ul class="sr-only">{"".join(said)}</ul>'
+            f'<figcaption>{html.escape(caption)}</figcaption>')
+
+
 # Files the page loads by name. Each gets ?v=<build id> so a browser that
 # cached an older version fetches the new one.
 CACHED = {
@@ -102,6 +185,9 @@ def build(out: Path) -> None:
     text = page.read_text(encoding="utf-8")
     if "<!-- CI_PREVIEW -->" not in text:
         raise SystemExit("build_site: <!-- CI_PREVIEW --> not found in index.html")
+    if "<!-- PLATE -->" not in text:
+        raise SystemExit("build_site: <!-- PLATE --> not found in index.html")
+    text = text.replace("<!-- PLATE -->", plate())
     page.write_text(text.replace("<!-- CI_PREVIEW -->", ci_preview()), encoding="utf-8")
     demo = ci.check(sorted((ROOT / "ci-demo").glob("*.csv")), ROOT, ci.BUNDLED_TABLE, "skip")
     (out / "badge.svg").write_text(ci.badge_svg(demo), encoding="utf-8")

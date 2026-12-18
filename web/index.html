@@ -41,18 +41,8 @@
         <p class="privacy">Runs entirely in your browser. Files you check never leave your computer.</p>
       </div>
 
-      <figure class="strip" aria-labelledby="strip-caption">
-        <div class="strip-head">
-          <span class="strip-drug">Ciprofloxacin, <i>E. coli</i>, MIC 0.5 mg/L</span>
-          <div class="toggle" role="group" aria-label="EUCAST edition">
-            <button type="button" data-ed="6.0" aria-pressed="true">EUCAST 6.0, 2016</button>
-            <button type="button" data-ed="7.1" aria-pressed="false">EUCAST 7.1, 2017</button>
-          </div>
-        </div>
-        <svg id="strip-svg" viewBox="0 0 560 190" role="img" aria-labelledby="strip-desc">
-          <desc id="strip-desc">A row of ten wells with ciprofloxacin from 0.015 to 8 mg/L. Bacteria grow in the first five wells and stop at 0.5 mg/L, so the MIC is 0.5. Under EUCAST 6.0 that MIC reads as S; under EUCAST 7.1 it reads as I.</desc>
-        </svg>
-        <figcaption id="strip-caption">The isolate didn't change. The breakpoint did. A lab still using the 2016 table calls this result S; the current table calls it I.</figcaption>
+      <figure class="plate-fig" aria-label="Four isolates on a meropenem plate, read by label-audit">
+        <!-- PLATE -->
       </figure>
     </section>
 
@@ -249,6 +239,25 @@ jobs:
     <section id="how" class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <dl class="check-list" id="check-list"></dl>
+      <div class="tables-change">
+        <div>
+          <h3>When the table changes</h3>
+          <p>EUCAST has published a new breakpoint table every year since 2009, and some cutoffs move. A lab that never updates its table keeps writing the old letter for the same MIC. label-audit reads each result under every edition, so it can tell an out-of-date table from a letter no table explains.</p>
+        </div>
+        <figure class="strip" aria-labelledby="strip-caption">
+          <div class="strip-head">
+            <span class="strip-drug">Ciprofloxacin, <i>E. coli</i>, MIC 0.5 mg/L</span>
+            <div class="toggle" role="group" aria-label="EUCAST edition">
+              <button type="button" data-ed="6.0" aria-pressed="true">EUCAST 6.0, 2016</button>
+              <button type="button" data-ed="7.1" aria-pressed="false">EUCAST 7.1, 2017</button>
+            </div>
+          </div>
+          <svg id="strip-svg" viewBox="0 0 560 190" role="img" aria-labelledby="strip-desc">
+            <desc id="strip-desc">A row of ten wells with ciprofloxacin from 0.015 to 8 mg/L. Bacteria grow in the first five wells and stop at 0.5 mg/L, so the MIC is 0.5. Under EUCAST 6.0 that MIC reads as S; under EUCAST 7.1 it reads as I.</desc>
+          </svg>
+          <figcaption id="strip-caption">The isolate didn't change. The breakpoint did. A lab still using the 2016 table calls this result S; the current table calls it I.</figcaption>
+        </figure>
+      </div>
       <div class="limits">
         <h3>Limits</h3>
         <ul>

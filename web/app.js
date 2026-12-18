@@ -92,7 +92,7 @@ function setStatus(text, kind = "") {
 }
 
 // ---------------------------------------------------------------------------
-// Hero: one row of a broth microdilution plate.
+// How it works: one row of a broth microdilution plate under two EUCAST editions.
 const STRIP = {
   concs: [0.015, 0.03, 0.06, 0.125, 0.25, 0.5, 1, 2, 4, 8],
   mic: 0.5,
@@ -110,7 +110,6 @@ function drawStrip() {
   STRIP.concs.forEach((c, i) => {
     const grow = c < STRIP.mic;
     s += `<circle class="well ${grow ? "grow" : "clear"}" cx="${cx(i)}" cy="${y}" r="${r}"/>`;
-    if (grow) s += `<circle cx="${cx(i) - 5}" cy="${y + 3}" r="3" fill="var(--agar)" opacity=".55"/><circle cx="${cx(i) + 4}" cy="${y - 4}" r="2.2" fill="var(--agar)" opacity=".55"/><circle cx="${cx(i) + 3}" cy="${y + 7}" r="1.8" fill="var(--agar)" opacity=".55"/>`;
     s += `<text x="${cx(i)}" y="${y + 36}" text-anchor="middle" font-size="12" fill="var(--ink-2)">${c}</text>`;
   });
   s += `<text x="${x0 - r}" y="${y + 56}" font-size="11" fill="var(--ink-2)">mg/L</text>`;
@@ -157,8 +156,14 @@ function initStrip() {
   setEdition("6.0");
   document.querySelectorAll(".toggle button").forEach((b) =>
     b.addEventListener("click", () => { stripTouched = true; setEdition(b.dataset.ed); }));
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    setTimeout(() => { if (!stripTouched) setEdition("7.1"); }, 1800);
+  // Flip to the newer edition once, when the strip comes into view.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      setTimeout(() => { if (!stripTouched) setEdition("7.1"); }, 1200);
+    }, { threshold: 0.6 });
+    seen.observe($("#strip-svg"));
   }
 }
 
