@@ -1,5 +1,7 @@
 # label-audit
 
+[![label-audit](https://rohinpaidisetty-netizen.github.io/label-audit-demo/badge.svg)](https://rohinpaidisetty-netizen.github.io/label-audit-demo/#ci)
+
 This is a public copy of label-audit v0.5.0, made for the Arbiter Hacks V1 hackathon. The tool is developed in a private repository that I started in November 2026. Everything added during the hackathon comes after the "Import label-audit v0.5.0" commit.
 
 ## Try it in your browser
@@ -31,6 +33,42 @@ python web/build_site.py && python -m http.server -d _site 8000
 ```
 
 label-audit checks antimicrobial susceptibility labels in public bacterial genome datasets such as NCBI Pathogen Detection, and in hospital microbiology data such as the MIMIC-IV hosp module. For each isolate and drug it compares the reported S/I/R letter with the recorded MIC and the EUCAST breakpoint table, and flags labels that are likely wrong.
+
+## Check every pull request
+
+`action.yml` makes label-audit a GitHub Action. In a repository that holds antibiotic test results, save this as `.github/workflows/label-audit.yml`:
+
+```yaml
+name: label-audit
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rohinpaidisetty-netizen/label-audit-demo@main
+        with:
+          files: data/*.csv
+```
+
+Each pull request then gets:
+
+- a pass or a fail, so a branch protection rule can keep bad labels out.
+- an annotation on the line of each problem in the pull request's changed files, with one annotation for a lab whose S and R look reversed instead of one per result.
+- a summary on the job page, also posted as one pull request comment that updates on each push.
+
+It runs checks C1 to C6, the same rules as the web page, on all the matched files together. Letters from an older EUCAST table (C3) are notes and don't fail the check. The learned check and the genome cross-check don't run. Nothing is uploaded: the comment goes to the repository's own pull request through GitHub's API.
+
+Inputs: `files` (required, glob patterns for NCBI BioSample antibiogram tables or label-audit records files), `breakpoints` (an extra table in label-audit's format, added to the bundled EUCAST table), `blank-standard` (`skip`, the default, or `eucast`), `fail-on-problems` (default `true`), `comment` (default `true`, needs `pull-requests: write`) and `badge` (a path for a status badge SVG and a shields.io endpoint file). Outputs: `problems`, `results`, `checked` and `passed`. Pin `@main` to a commit for stable runs.
+
+This repository runs the Action on `ci-demo/`, which holds the made-up example's clean labs. The badge at the top of this README is that check, rebuilt with the web page. To run the same check on your own computer:
+
+```bash
+python action/run.py --files "data/*.csv"
+```
 
 ## Install
 
@@ -176,3 +214,7 @@ Flags, checked in this order:
 - `C7_OK`: otherwise.
 
 With `--mic-reference`, DIR also gets `c7_units.csv`, one row per unit with the columns `group, species, drug, n_mic, n_window, n_offgrid, unit_mode, ref_mode, ecoff, shift_log2, global_mode_shift_log2, share_left_censored_above_mode, flag, reason`, where `group` is the bioproject and `n_mic` counts the unit's records with a readable MIC. The reason is plain text, for example `wild-type mode 0.25 mg/L vs reference 0.03 mg/L (+3 dilutions), n = 84`. `report.html` gets a MIC calibration section with the number of units per flag, and `run_record.json` gets the reference file's path and SHA-256, its source and accessed values, `min_n` and the C7 thresholds.
+
+## License
+
+The code is licensed under the Apache License 2.0. See [LICENSE](LICENSE). The EUCAST breakpoint table in `web/breakpoints_eucast.csv` comes from EUCAST ([eucast.org](https://www.eucast.org/clinical_breakpoints)) and is not covered by this license.
