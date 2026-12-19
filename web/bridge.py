@@ -26,7 +26,7 @@ from label_audit.checks.common import (
     submitted_letter,
 )
 from label_audit.mic import MIC, bounds, snap
-from label_audit.ncbi import import_ncbi
+from label_audit.ncbi import NCBIImportError, import_ncbi
 from label_audit.records import REQUIRED, load_records
 from label_audit.report import git_commit, write_outputs
 
@@ -65,11 +65,34 @@ def _public(path: str | None) -> dict:
     return _public_cache[path]
 
 
-def detect_format(path: str | Path) -> str:
-    """'records' for label-audit's own CSV, else 'ncbi' for an NCBI export."""
+class FileFormatError(ValueError):
+    """The uploaded file is neither an NCBI antibiogram table nor a label-audit records file."""
+
+
+def _header_names(path: str | Path) -> set:
     with Path(path).open(encoding="utf-8-sig", errors="replace") as handle:
         header = handle.readline()
-    names = {n.strip().strip('"').lower() for n in re.split(r"[,\t]", header)}
+    return {n.strip().strip('"').lower() for n in re.split(r"[,\t]", header)}
+
+
+def format_error(shown: str, path: str | Path) -> FileFormatError:
+    """Say in plain words why a file can't be read, naming what a records file needs."""
+    names = _header_names(path)
+    needed = list(REQUIRED)
+    if not ({"mic"} <= names or {"mic_sign", "mic_value"} <= names):
+        needed.append("mic")
+    missing = [c for c in needed if c not in names]
+    text = (f"{shown} isn't an NCBI antibiogram table or a label-audit records file, so nothing was checked. "
+            "A records file needs the columns record_id, biosample, bioproject, organism, drug, letter and mic.")
+    if len(missing) < len(needed):          # it looks like a records file with columns missing
+        listed = missing[0] if len(missing) == 1 else f"{', '.join(missing[:-1])} and {missing[-1]}"
+        text += f" This one is missing {listed}."
+    return FileFormatError(text + " The README describes both formats.")
+
+
+def detect_format(path: str | Path) -> str:
+    """'records' for label-audit's own CSV, else 'ncbi' for an NCBI export."""
+    names = _header_names(path)
     return "records" if all(c in names for c in REQUIRED) else "ncbi"
 
 
@@ -300,7 +323,12 @@ def analyse(input_path: str, breakpoints_path: str, out_dir: str,
     records_path = input_path
     if fmt == "ncbi":
         records_path = out / "records.csv"
-        import_summary = import_ncbi(input_path, records_path)
+        try:
+            import_summary = import_ncbi(input_path, records_path)
+        except NCBIImportError as exc:
+            if "missing columns" not in str(exc):
+                raise
+            raise format_error(names.get("input") or input_path.name, input_path) from None
 
     table = Table(load_breakpoints(breakpoints_path), blank_standard, "as-i")
     records = load_records(records_path)

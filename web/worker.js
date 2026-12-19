@@ -28,7 +28,9 @@ function lastLine(err) {
   // A Python error arrives with its whole traceback; the last line says what went wrong.
   const text = String(err && err.message ? err.message : err).trim();
   const lines = text.split("\n").filter((l) => l.trim());
-  return lines[lines.length - 1] || text;
+  const last = lines[lines.length - 1] || text;
+  // "label_audit.records.RecordFileError: /work/x.csv:3: ..." reads as "x.csv:3: ..."
+  return last.replace(/^[\w.]+(Error|Exception): /, "").replace(/\/work\//g, "");
 }
 
 self.onmessage = async (event) => {

@@ -204,7 +204,9 @@ async function runFile(name, bytes, example = false, exampleGenotypes = null) {
     $("#results").hidden = false;
     $("#results").scrollIntoView({ block: "start" });
   } catch (err) {
-    setStatus(`Couldn't check ${name}: ${err.message}`, "error");
+    // A message that already names the file stands on its own.
+    const msg = String(err.message);
+    setStatus(msg.startsWith(`${name} `) ? msg : `Couldn't check ${name}: ${msg}`, "error");
   } finally {
     busy = false;
     document.querySelectorAll("#run-example, #run-example-2, #choose-file, #choose-file-2").forEach((b) => (b.disabled = false));

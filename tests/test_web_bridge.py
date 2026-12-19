@@ -208,3 +208,27 @@ def test_no_genotype_file_means_no_genome_section(tmp_path):
                                      str(WEB / "breakpoints_eucast.csv"), str(tmp_path)))
     assert data["genome"] is None
     assert all(f["check"] != "G1_GENE_CONFLICT" for f in data["flags"])
+
+
+def _analyse(path, tmp_path, name):
+    return bridge.analyse(str(path), str(WEB / "breakpoints_eucast.csv"), str(tmp_path / "out"),
+                          names={"input": name})
+
+
+def test_wrong_file_gets_a_plain_message(tmp_path):
+    path = tmp_path / "upload.csv"
+    path.write_text("name,value\nfoo,bar\n", encoding="utf-8")
+    with pytest.raises(bridge.FileFormatError) as caught:
+        _analyse(path, tmp_path, "junk.csv")
+    text = str(caught.value)
+    assert text.startswith("junk.csv isn't an NCBI antibiogram table or a label-audit records file")
+    assert "README" in text and "missing" not in text
+    assert str(tmp_path) not in text
+
+
+def test_records_file_with_columns_missing_names_them(tmp_path):
+    path = tmp_path / "upload.csv"
+    path.write_text("record_id,biosample,bioproject,organism,drug\nX1,X1,P,Klebsiella pneumoniae,meropenem\n",
+                    encoding="utf-8")
+    with pytest.raises(bridge.FileFormatError, match="This one is missing letter and mic."):
+        _analyse(path, tmp_path, "mine.csv")
