@@ -13,6 +13,10 @@
   --s: #257de0;
   --i: #8e9893;
   --r: #ec4647;
+  /* Darker S, I and R for letters and labels, so text on them or in them passes 4.5:1. */
+  --s-ink: #1d6dc8;
+  --i-ink: #646f6a;
+  --r-ink: #cc2e30;
   --unc: #dfe3e1;
   --ai: #6a4ce2;
   --gene: #00796b;
@@ -123,7 +127,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .pl-row.bad .lab .letter { outline: 2px solid var(--r); outline-offset: 2px; }
 .pl-v { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; font-weight: 700; color: var(--ink-2); }
 .pl-v svg { width: 16px; height: 16px; flex: none; }
-.pl-v.bad { color: var(--r); }
+.pl-v.bad { color: var(--r-ink); }
 .plate > .pl-reader {
   position: absolute; grid-column: 2 / 10; grid-row: 2 / 3; inset: -4px -5px; z-index: 2; pointer-events: none;
   border: 2px solid var(--ink); border-radius: 999px; opacity: 0;
@@ -238,9 +242,9 @@ tbody tr.clickable { cursor: pointer; }
 tbody tr.clickable:hover, tbody tr.clickable:focus-visible { background: #fbf6e8; outline: none; }
 tbody tr.selected { background: #f7edd0; }
 .letter { display: inline-block; min-width: 1.6em; text-align: center; font-weight: 800; border-radius: 4px; padding: 0 4px; color: #fff; }
-.letter.S { background: var(--s); }
-.letter.I { background: var(--i); }
-.letter.R { background: var(--r); }
+.letter.S { background: var(--s-ink); }
+.letter.I { background: var(--i-ink); }
+.letter.R { background: var(--r-ink); }
 .letter.x { background: none; color: var(--ink-2); font-weight: 500; }
 .tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); }
 .tag.info { border-color: var(--agar); }
@@ -386,7 +390,7 @@ details.rules summary { cursor: pointer; font-weight: 700; font-size: 0.95rem; }
 }
 .pr-status {
   font-weight: 800; font-size: 0.8rem; letter-spacing: 0.02em; padding: 3px 10px;
-  border-radius: 999px; color: #fff; background: var(--r); flex-shrink: 0;
+  border-radius: 999px; color: #fff; background: var(--r-ink); flex-shrink: 0;
 }
 .pr-status.passed { background: #1f883d; }
 .pr-lines { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
