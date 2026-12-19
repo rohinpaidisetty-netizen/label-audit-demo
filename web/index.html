@@ -81,7 +81,9 @@
 
       <div class="stats" id="stats"></div>
 
-      <div class="grid-2">
+      <nav class="jump" id="jump" aria-label="Jump to a result"></nav>
+
+      <div class="grid-2" id="kinds-panel" data-jump="Flags by kind">
         <div class="panel">
           <h3>Flags by kind</h3>
           <div id="checks-chart"></div>
@@ -92,32 +94,32 @@
         </div>
       </div>
 
-      <div class="panel" id="editions-panel">
+      <div class="panel" id="editions-panel" data-jump="Which table">
         <h3>Which table is each lab using?</h3>
         <p class="panel-sub">Some results only get their letter under certain breakpoint editions. For each lab, label-audit matches those results against every edition and reports the editions that fit best. A lab whose letters fit only old tables may not have updated. A lab whose letters fit no table at all has errors, not an old table. Without test dates this shows which table a lab follows, not when.</p>
         <div id="editions-table"></div>
       </div>
 
-      <div class="panel ai-panel" id="ai-panel">
+      <div class="panel ai-panel" id="ai-panel" data-jump="What the AI learned">
         <h3>What the AI learned</h3>
         <p class="panel-sub">A model learns where each drug's S, I and R cutoffs fall from the letters labs actually reported. It is never given a breakpoint table. Each lab is scored by a model trained only on the other labs, and every lab counts equally, so one large lab can't outvote the rest. Flags come from confident learning (Northcutt, Jiang and Chuang, <i>Journal of Artificial Intelligence Research</i>, 2021). Drugs with fewer than 3 labs in your file use a model trained on public NCBI results instead.</p>
         <div class="stats ai-stats" id="ai-stats"></div>
         <div id="ai-groups" class="table-wrap"></div>
       </div>
 
-      <div class="panel gene-panel" id="genome-panel">
+      <div class="panel gene-panel" id="genome-panel" data-jump="Genome cross-check">
         <h3>Genome cross-check</h3>
         <p class="panel-sub">When a letter and its MIC disagree, the rules can't tell which one is wrong. A resistance gene can. Each result's genotype is checked against a short list of strong gene-to-drug links, such as a KPC carbapenemase making meropenem fail. A missing gene proves nothing, because resistance has other causes, so only genes that are present count. Gene symbols are AMRFinderPlus's, as NCBI Pathogen Detection reports them.</p>
         <div id="genome-body"></div>
       </div>
 
-      <div class="panel" id="swap-panel">
+      <div class="panel" id="swap-panel" data-jump="S and R reversed">
         <h3>Labs whose S and R look reversed</h3>
         <p class="panel-sub">Each grid compares the letter a lab submitted with the letter its own MIC gives under EUCAST. A correct lab fills the diagonal. A lab with S and R reversed fills the opposite corners.</p>
         <div id="swaps" class="swaps"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="flags-panel" data-jump="Every flag">
         <div class="panel-head">
           <h3>Every flag</h3>
           <div class="filters" id="filters" role="group" aria-label="Show flags of one kind"></div>
@@ -127,7 +129,7 @@
         <p id="flags-more" class="panel-sub" hidden></p>
       </div>
 
-      <div class="panel" id="tm-panel">
+      <div class="panel" id="tm-panel" data-jump="Time machine">
         <div class="panel-head">
           <h3>Breakpoint time machine</h3>
           <label class="select">Drug
@@ -139,6 +141,9 @@
         <div id="tm-chart"></div>
         <p id="tm-note" class="panel-sub"></p>
       </div>
+
+      <details class="more" id="more-analysis" data-jump="More analysis">
+        <summary>More analysis: the antibiogram, breakpoint simulator, self-test and downloads</summary>
 
       <div class="panel" id="abg-panel">
         <h3>What the errors change: the antibiogram</h3>
@@ -205,6 +210,7 @@
           <p id="harm-note" class="panel-sub"></p>
         </div>
       </div>
+      </details>
     </section>
 
     <section id="ci" class="prcheck" aria-labelledby="ci-title">

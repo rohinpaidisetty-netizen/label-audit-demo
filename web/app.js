@@ -201,6 +201,7 @@ async function runFile(name, bytes, example = false, exampleGenotypes = null) {
     const ct = data.custom_table;
     setStatus(`Checked ${fmt(data.n_records)} records from ${name} in ${secs} s.${ct ? ` Your table ${ct.name} added ${fmt(ct.rows)} ${ct.standards.join(" and ")} rows.` : ""}`);
     render();
+    buildJump();
     $("#results").hidden = false;
     $("#results").scrollIntoView({ block: "start" });
   } catch (err) {
@@ -212,6 +213,19 @@ async function runFile(name, bytes, example = false, exampleGenotypes = null) {
     document.querySelectorAll("#run-example, #run-example-2, #choose-file, #choose-file-2").forEach((b) => (b.disabled = false));
   }
 }
+
+// Links to each result section that this file filled, so a long report stays easy to move around.
+function buildJump() {
+  const nav = $("#jump");
+  const targets = [...document.querySelectorAll("#results [data-jump]")].filter((el) => !el.hidden);
+  nav.innerHTML = targets.map((el) => `<a href="#${el.id}">${el.dataset.jump}</a>`).join("");
+}
+
+$("#jump").addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  const target = link && document.querySelector(link.getAttribute("href"));
+  if (target && target.tagName === "DETAILS") target.open = true;
+});
 
 async function runExample() {
   const [buf, geno] = await Promise.all([

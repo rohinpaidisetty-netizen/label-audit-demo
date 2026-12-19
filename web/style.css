@@ -91,6 +91,32 @@ a.btn { text-decoration: none; display: inline-block; }
 .btn[disabled] { opacity: 0.55; cursor: progress; }
 .linkish { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--agar); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
 
+/* Results: jump links and the folded extra analysis */
+.jump {
+  position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 0 20px; padding: 10px 0; background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  flex: none; font-size: 0.85rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+}
+.jump a:hover { border-color: var(--ink); }
+#results [data-jump] { scroll-margin-top: 64px; }
+.more { margin-top: 20px; }
+.more > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-weight: 700;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before {
+  content: ""; width: 9px; height: 9px; flex: none; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
+  transform: rotate(-45deg); transition: transform 180ms var(--ease-out);
+}
+.more[open] > summary::before { transform: rotate(45deg); }
+.more[open] > summary { margin-bottom: 20px; }
+.more > summary:hover { border-color: var(--axis); }
+
 /* Hero plate: four isolates on one meropenem plate, read row by row */
 .plate-fig { margin: 0; }
 .pl-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 14px; font-size: 0.95rem; }
@@ -279,8 +305,8 @@ details.rules summary { cursor: pointer; font-weight: 700; font-size: 0.95rem; }
 .swap .axis-label { font-size: 0.78rem; color: var(--ink-2); font-weight: 500; }
 
 /* Time machine */
-.select { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; font-size: 0.92rem; }
-.select select { font: inherit; font-weight: 500; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); max-width: 320px; }
+.select { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; font-size: 0.92rem; max-width: 100%; min-width: 0; }
+.select select { font: inherit; font-weight: 500; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); max-width: min(320px, 100%); min-width: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.88rem; color: var(--ink-2); margin: 4px 0 10px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
